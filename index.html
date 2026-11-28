@@ -2,18 +2,25 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AI</title>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <!-- Configuración PWA Pantalla Completa (iOS & Android) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Asistente AI">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#06070a">
+  <link rel="manifest" id="pwaManifest">
+  <title>Asistente AI</title>
+  <link href="[https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap](https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap)" rel="stylesheet">
+  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
+  <link rel="stylesheet" href="[https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css](https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css)">
+  <script src="[https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js](https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js)"></script>
+  <script src="[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js)"></script>
   <style>
     :root {
       --bg-main: #06070a;
       --bg-sidebar: #0b0c12;
-      --bg-card: rgba(20, 22, 32, 0.85);
+      --bg-card: rgba(20, 22, 32, 0.88);
       --border-glass: rgba(255, 255, 255, 0.08);
       --accent: #7c3aed;
       --uncensored: #f43f5e;
@@ -26,14 +33,23 @@
       margin: 0;
       padding: 0;
       font-family: 'Montserrat', sans-serif;
+      touch-action: manipulation; /* Evita zoom por doble toque */
+      -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       background: var(--bg-main);
       color: var(--text-main);
       height: 100dvh;
-      display: flex;
+      width: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     /* Sidebar */
@@ -61,7 +77,7 @@
       border: none;
       border-radius: 11px;
       padding: 11px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -93,6 +109,7 @@
       margin-bottom: 6px;
     }
 
+    /* font-size 16px obligatorio en móvil para evitar auto-zoom al enfocar */
     .api-box input {
       width: 100%;
       background: #06070a;
@@ -100,7 +117,7 @@
       border-radius: 8px;
       padding: 8px 10px;
       color: #fff;
-      font-size: 0.78rem;
+      font-size: 16px;
       outline: none;
     }
 
@@ -118,7 +135,7 @@
       align-items: center;
       padding: 10px 12px;
       border-radius: 10px;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--text-muted);
       cursor: pointer;
       border: 1px solid transparent;
@@ -153,13 +170,12 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      height: 100dvh;
+      height: 100%;
       min-width: 0;
     }
 
-    /* Topbar minimalista sin modelos */
     .topbar {
-      background: rgba(11, 12, 18, 0.9);
+      background: rgba(11, 12, 18, 0.92);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-glass);
       padding: 12px 16px;
@@ -181,7 +197,7 @@
       color: #fff;
       border-radius: 9px;
       padding: 7px 11px;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       cursor: pointer;
     }
 
@@ -191,7 +207,6 @@
       letter-spacing: -0.2px;
     }
 
-    /* Único interruptor: Normal vs Sin Censura */
     .uncensored-toggle {
       display: flex;
       align-items: center;
@@ -251,10 +266,14 @@
       align-self: flex-end;
       border-radius: 18px 18px 4px 18px;
       padding: 12px 16px;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       line-height: 1.5;
       max-width: 86%;
       white-space: pre-wrap;
+    }
+
+    .msg.user .msg-actions {
+      align-self: flex-end;
     }
 
     .user-attachment-preview {
@@ -285,7 +304,7 @@
       border: 1px solid var(--border-glass);
       border-radius: 18px 18px 18px 4px;
       padding: 15px 18px;
-      font-size: 0.89rem;
+      font-size: 0.9rem;
       line-height: 1.65;
       overflow-x: auto;
     }
@@ -302,7 +321,7 @@
       color: var(--text-muted);
       border-radius: 8px;
       padding: 4px 10px;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -310,6 +329,39 @@
     .btn-msg-action:hover {
       color: #fff;
       border-color: var(--accent);
+    }
+
+    /* Acordeón de pensamiento (<think>) */
+    details.think-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    details.think-box summary {
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #a78bfa;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+
+    details.think-box summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.think-box .think-content {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-glass);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      background: rgba(0, 0, 0, 0.25);
     }
 
     /* Markdown & Code styling */
@@ -353,9 +405,9 @@
       background: rgba(255, 255, 255, 0.09);
       border: none;
       color: #fff;
-      padding: 4px 9px;
+      padding: 5px 10px;
       border-radius: 6px;
-      font-size: 0.69rem;
+      font-size: 0.7rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -388,9 +440,9 @@
       background: rgba(124, 58, 237, 0.22);
       border: 1px solid var(--accent);
       color: #ddd6fe;
-      padding: 8px 14px;
-      border-radius: 9px;
-      font-size: 0.76rem;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -441,7 +493,7 @@
       color: #fda4af;
       font-weight: 700;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
     }
 
     .input-box {
@@ -465,9 +517,9 @@
       border: 1px solid var(--border-glass);
       color: #d1d5db;
       border-radius: 11px;
-      width: 36px;
-      height: 36px;
-      font-size: 1.15rem;
+      width: 38px;
+      height: 38px;
+      font-size: 1.2rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -481,12 +533,13 @@
       color: #fff;
     }
 
+    /* font-size 16px obligatorio en móvil para evitar auto-zoom al enfocar */
     textarea#promptInput {
       flex: 1;
       background: transparent;
       border: none;
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 16px;
       resize: none;
       max-height: 150px;
       min-height: 24px;
@@ -501,11 +554,11 @@
       border: none;
       border-radius: 11px;
       padding: 9px 15px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      height: 36px;
+      height: 38px;
     }
 
     .btn-send.stop-mode {
@@ -525,7 +578,7 @@
     }
 
     .welcome-card p {
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       color: var(--text-muted);
       line-height: 1.5;
     }
@@ -534,7 +587,7 @@
     .preview-modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.88);
+      background: rgba(0, 0, 0, 0.9);
       z-index: 100;
       display: none;
       flex-direction: column;
@@ -554,7 +607,7 @@
     }
 
     .preview-topbar span {
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 700;
     }
 
@@ -649,8 +702,30 @@
   </div>
 
 <script>
+  // Bloqueo extra de gestos pinch-to-zoom y doble toque en Safari/iOS
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
+
+  // Generar manifiesto PWA dinámico embebido para pantalla completa en móvil
+  (function initPWA() {
+    const iconSvg = `<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0b0c12"/><circle cx="256" cy="256" r="130" fill="#7c3aed"/></svg>`;
+    const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+    const manifest = {
+      name: 'Asistente AI',
+      short_name: 'Asistente',
+      start_url: '.',
+      display: 'standalone',
+      background_color: '#06070a',
+      theme_color: '#06070a',
+      icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    document.getElementById('pwaManifest').href = URL.createObjectURL(blob);
+  })();
+
   if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js)';
   }
 
   const apiKeyInput = document.getElementById('apiKey');
@@ -701,7 +776,7 @@
 
   async function fetchCatalogSilently(apiKey) {
     try {
-      const res = await fetch('https://api.venice.ai/api/v1/models?type=text', {
+      const res = await fetch('[https://api.venice.ai/api/v1/models?type=text](https://api.venice.ai/api/v1/models?type=text)', {
         headers: { 'Authorization': `Bearer ${apiKey}` }
       });
       const json = await res.json();
@@ -837,7 +912,6 @@
     return fullText;
   }
 
-  // Enrutamiento silencioso
   function pickBestModel(promptText, hasImage) {
     const lowerPrompt = promptText.toLowerCase();
     const isCodeTask = /\b(html|css|javascript|js|python|código|codigo|script|función|funcion|web|página|pagina|tienda|div|api|sql|json)\b/.test(lowerPrompt);
@@ -947,6 +1021,12 @@
     return chats.find(c => c.id === currentChatId);
   }
 
+  // Detectar si el texto tiene un bloque de código abierto sin cerrar (``` impar)
+  function hasUnclosedCodeBlock(text) {
+    const matches = text.match(/```/g);
+    return matches ? matches.length % 2 !== 0 : false;
+  }
+
   function renderMessages(showContinueBtn = false) {
     const chat = getCurrentChat();
     messagesContainer.innerHTML = '';
@@ -961,22 +1041,35 @@
       return;
     }
 
+    // Encontrar el índice del último mensaje del usuario
+    let lastUserIndex = -1;
+    for (let i = chat.messages.length - 1; i >= 0; i--) {
+      if (chat.messages[i].role === 'user') {
+        lastUserIndex = i;
+        break;
+      }
+    }
+
     chat.messages.forEach((m, idx) => {
       const isLastAssistant = m.role === 'assistant' && idx === chat.messages.length - 1;
-      appendMessageDOM(m, isLastAssistant);
+      const isLastUser = m.role === 'user' && idx === lastUserIndex;
+      appendMessageDOM(m, isLastAssistant, isLastUser);
     });
 
-    if (showContinueBtn) {
+    const lastMsg = chat.messages[chat.messages.length - 1];
+    const needsContinue = showContinueBtn || (lastMsg && lastMsg.role === 'assistant' && hasUnclosedCodeBlock(lastMsg.content));
+
+    if (needsContinue && !isGenerating) {
       const wrap = document.createElement('div');
       wrap.className = 'continue-wrap';
-      wrap.innerHTML = `<button class="btn-continue" onclick="continueResponse()">↻ Continuar</button>`;
+      wrap.innerHTML = `<button class="btn-continue" onclick="continueResponse()">↻ Continuar y fusionar</button>`;
       messagesContainer.appendChild(wrap);
     }
 
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
   }
 
-  function appendMessageDOM(msgObj, showRegenerate = false) {
+  function appendMessageDOM(msgObj, showRegenerate = false, showEdit = false) {
     const msgDiv = document.createElement('div');
     msgDiv.className = `msg ${msgObj.role}`;
 
@@ -1004,10 +1097,15 @@
 
     msgDiv.appendChild(bubble);
 
-    if (showRegenerate && !isGenerating) {
+    if (!isGenerating && (showRegenerate || showEdit)) {
       const actions = document.createElement('div');
       actions.className = 'msg-actions';
-      actions.innerHTML = `<button class="btn-msg-action" onclick="regenerateLast()">↻ Regenerar</button>`;
+      if (showEdit) {
+        actions.innerHTML = `<button class="btn-msg-action" onclick="editLastUserMessage()">✎ Editar</button>`;
+      }
+      if (showRegenerate) {
+        actions.innerHTML = `<button class="btn-msg-action" onclick="regenerateLast()">↻ Regenerar</button>`;
+      }
       msgDiv.appendChild(actions);
     }
 
@@ -1015,8 +1113,42 @@
     return bubble;
   }
 
+  // Separa bloques <think>...</think> en un acordeón colapsable antes de renderizar Markdown
+  function extractThinkingBlocks(rawText) {
+    let text = rawText || '';
+    const thinkBlocks = [];
+
+    // Caso 1: <think> cerrado
+    text = text.replace(/<think>([\s\S]*?)<\/think>/gi, (_, inner) => {
+      const idx = thinkBlocks.length;
+      thinkBlocks.push(inner.trim());
+      return `\n\n@@THINK_BLOCK_${idx}@@\n\n`;
+    });
+
+    // Caso 2: <think> abierto mientras hace streaming
+    text = text.replace(/<think>([\s\S]*)$/gi, (_, inner) => {
+      const idx = thinkBlocks.length;
+      thinkBlocks.push(inner.trim());
+      return `\n\n@@THINK_BLOCK_${idx}@@\n\n`;
+    });
+
+    return { cleanText: text, thinkBlocks };
+  }
+
   function formatMarkdownWithTools(mdText) {
-    const rawHtml = marked.parse(mdText || '');
+    const { cleanText, thinkBlocks } = extractThinkingBlocks(mdText);
+    let rawHtml = marked.parse(cleanText);
+
+    thinkBlocks.forEach((tContent, idx) => {
+      const detailsHtml = `
+        <details class="think-box">
+          <summary>🧠 Ver proceso de pensamiento</summary>
+          <div class="think-content">${escapeHtml(tContent)}</div>
+        </details>
+      `;
+      rawHtml = rawHtml.replace(`<p>@@THINK_BLOCK_${idx}@@</p>`, detailsHtml).replace(`@@THINK_BLOCK_${idx}@@`, detailsHtml);
+    });
+
     const temp = document.createElement('div');
     temp.innerHTML = rawHtml;
 
@@ -1089,9 +1221,46 @@
     modal.classList.remove('open');
   }
 
-  function continueResponse() {
-    promptInput.value = 'Continúa exactamente desde la última línea donde te quedaste, sin repetir lo anterior.';
-    sendMessage();
+  // Editar último mensaje del usuario
+  function editLastUserMessage() {
+    if (isGenerating) return;
+    const chat = getCurrentChat();
+    if (!chat || chat.messages.length === 0) return;
+
+    // Eliminar la última respuesta de la IA si existe
+    if (chat.messages[chat.messages.length - 1].role === 'assistant') {
+      chat.messages.pop();
+    }
+    const lastUserMsg = chat.messages.pop();
+    if (!lastUserMsg) return;
+
+    promptInput.value = lastUserMsg.content;
+    autoResize(promptInput);
+
+    if (lastUserMsg.imageDataUrl) {
+      pendingAttachment = {
+        type: 'image',
+        name: lastUserMsg.fileName || 'imagen.jpg',
+        dataUrl: lastUserMsg.imageDataUrl
+      };
+      attThumb.src = lastUserMsg.imageDataUrl;
+      attThumb.style.display = 'block';
+      attName.textContent = pendingAttachment.name;
+      attachmentBar.classList.add('visible');
+    } else if (lastUserMsg.fullFileText) {
+      pendingAttachment = {
+        type: 'text',
+        name: lastUserMsg.fileName,
+        textContent: lastUserMsg.fullFileText
+      };
+      attThumb.style.display = 'none';
+      attName.textContent = pendingAttachment.name;
+      attachmentBar.classList.add('visible');
+    }
+
+    saveChats();
+    renderMessages(false);
+    promptInput.focus();
   }
 
   function regenerateLast() {
@@ -1117,6 +1286,127 @@
       };
     }
     sendMessage();
+  }
+
+  // Fusión automática en la misma burbuja al continuar respuesta cortada
+  async function continueResponse() {
+    if (isGenerating) return;
+    const apiKey = apiKeyInput.value.trim();
+    const chat = getCurrentChat();
+    if (!apiKey || !chat || chat.messages.length === 0) return;
+
+    const lastAssistantMsg = chat.messages[chat.messages.length - 1];
+    if (lastAssistantMsg.role !== 'assistant') return;
+
+    isGenerating = true;
+    abortController = new AbortController();
+    sendBtn.textContent = '■';
+    sendBtn.classList.add('stop-mode');
+
+    // Quitar el botón continuar de la pantalla mientras genera
+    const contWrap = document.querySelector('.continue-wrap');
+    if (contWrap) contWrap.remove();
+
+    const assistantBubbles = messagesContainer.querySelectorAll('.msg.assistant .msg-bubble');
+    const targetBubble = assistantBubbles[assistantBubbles.length - 1];
+
+    const baseContent = lastAssistantMsg.content;
+    const wasInsideCode = hasUnclosedCodeBlock(baseContent);
+    const chosenModel = pickBestModel(baseContent, false);
+
+    const continuationMessages = [
+      {
+        role: 'system',
+        content: 'Continúa exactamente desde el último carácter donde se cortó tu respuesta anterior. NO repitas líneas anteriores, NO saludes ni expliques, y si estabas dentro de un bloque de código, NO vuelvas a abrir ``` al principio, sigue escribiendo el código directamente hasta cerrarlo.'
+      },
+      ...chat.messages,
+      {
+        role: 'user',
+        content: 'Continúa exactamente desde donde te quedaste sin repetir nada.'
+      }
+    ];
+
+    let addedChunk = '';
+    let hitTokenLimit = false;
+
+    try {
+      const response = await fetch('https://api.venice.ai/api/v1/chat/completions', {
+        method: 'POST',
+        signal: abortController.signal,
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: chosenModel,
+          messages: continuationMessages,
+          max_tokens: 8192,
+          temperature: 0.4,
+          stream: true,
+          venice_parameters: {
+            include_venice_system_prompt: true,
+            enable_web_search: 'off'
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `Error HTTP ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split('\n');
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const dataStr = line.replace('data: ', '').trim();
+          if (dataStr === '[DONE]') break;
+
+          try {
+            const parsed = JSON.parse(dataStr);
+            const choice = parsed.choices?.[0];
+            if (choice?.delta?.content) {
+              addedChunk += choice.delta.content;
+              let cleanedAdded = addedChunk;
+              // Si estábamos dentro de código y el modelo volvió a poner ```html al inicio, limpiarlo
+              if (wasInsideCode) {
+                cleanedAdded = cleanedAdded.replace(/^```[a-zA-Z]*\n?/, '');
+              }
+              lastAssistantMsg.content = baseContent + cleanedAdded;
+              if (targetBubble) {
+                targetBubble.textContent = lastAssistantMsg.content;
+              }
+              messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+            if (choice?.finish_reason === 'length') {
+              hitTokenLimit = true;
+            }
+          } catch (_) {}
+        }
+      }
+
+      saveChats();
+      renderMessages(hitTokenLimit);
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        alert('Error al continuar: ' + error.message);
+      }
+      saveChats();
+      renderMessages(false);
+    } finally {
+      isGenerating = false;
+      abortController = null;
+      sendBtn.textContent = 'Enviar';
+      sendBtn.classList.remove('stop-mode');
+    }
   }
 
   async function sendMessage() {
@@ -1160,7 +1450,7 @@
     sendBtn.textContent = '■';
     sendBtn.classList.add('stop-mode');
 
-    const assistantBubble = appendMessageDOM({ role: 'assistant', content: '● ● ●' }, false);
+    const assistantBubble = appendMessageDOM({ role: 'assistant', content: '● ● ●' }, false, false);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
     const hasImage = currentAtt?.type === 'image';
