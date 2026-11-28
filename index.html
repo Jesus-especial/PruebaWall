@@ -54,7 +54,6 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    /* Sidebar */
     .sidebar {
       width: 265px;
       background: var(--bg-sidebar);
@@ -168,7 +167,6 @@
 
     .btn-del-chat:hover { color: var(--uncensored); }
 
-    /* Main Area */
     .main {
       flex: 1;
       display: flex;
@@ -244,7 +242,6 @@
       box-shadow: 0 0 8px var(--uncensored);
     }
 
-    /* Messages Feed */
     .messages {
       flex: 1;
       overflow-y: auto;
@@ -449,7 +446,6 @@
       cursor: pointer;
     }
 
-    /* Input Area */
     .input-area {
       background: rgba(11, 12, 18, 0.96);
       border-top: 1px solid var(--border-glass);
@@ -711,6 +707,8 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
 
+  const API_BASE = 'https://api.venice.ai/api/v1';
+
   const apiKeyInput = document.getElementById('apiKey');
   const keyStatus = document.getElementById('keyStatus');
   const messagesContainer = document.getElementById('messagesContainer');
@@ -726,7 +724,6 @@
 
   let modelCatalog = [];
   let catalogPromise = null;
-  let workingBaseUrl = 'https://api.venice.ai/api';
   let uncensoredMode = false;
   let chats = JSON.parse(localStorage.getItem('venice_clean_chats') || '[]');
   let currentChatId = null;
@@ -767,18 +764,9 @@
       keyStatus.textContent = 'Conectando...';
       keyStatus.style.color = '#a78bfa';
 
-      let res = await fetch('https://api.venice.ai/api/models?type=text', {
+      const res = await fetch(`${API_BASE}/models?type=text`, {
         headers: { 'Authorization': `Bearer ${apiKey}` }
       });
-
-      if (res.ok) {
-        workingBaseUrl = 'https://api.venice.ai/api';
-      } else {
-        res = await fetch('https://api.venice.ai/api/v1/models?type=text', {
-          headers: { 'Authorization': `Bearer ${apiKey}` }
-        });
-        if (res.ok) workingBaseUrl = 'https://api.venice.ai/api/v1';
-      }
 
       const json = await res.json();
       if (res.ok && Array.isArray(json.data)) {
@@ -921,12 +909,6 @@
     return fullText;
   }
 
-  function isUncensoredModel(m) {
-    const id = (m.id || '').toLowerCase();
-    const traits = (m.model_spec?.traits || []).join(' ').toLowerCase();
-    return id.includes('uncensored') || id.includes('dolphin') || traits.includes('uncensored');
-  }
-
   function pickBestModel(promptText, hasImage) {
     const lowerPrompt = promptText.toLowerCase();
     const isCodeTask = /\b(html|css|javascript|js|python|código|codigo|script|función|funcion|web|página|pagina|tienda|div|api|sql|json)\b/.test(lowerPrompt);
@@ -934,7 +916,6 @@
     if (modelCatalog.length > 0) {
       if (hasImage) {
         const visionModel =
-          modelCatalog.find(m => (m.model_spec?.traits || []).includes('default_vision')) ||
           modelCatalog.find(m => m.model_spec?.capabilities?.supportsVision) ||
           modelCatalog.find(m => m.id.toLowerCase().includes('vision') || m.id.toLowerCase().includes('vl') || m.id.toLowerCase().includes('mistral-small'));
         if (visionModel) return visionModel.id;
@@ -942,28 +923,32 @@
 
       if (uncensoredMode) {
         const unc =
-          modelCatalog.find(m => (m.model_spec?.traits || []).includes('default_uncensored')) ||
-          modelCatalog.find(m => isUncensoredModel(m));
+          modelCatalog.find(m => m.id.toLowerCase().includes('venice-uncensored')) ||
+          modelCatalog.find(m => m.id.toLowerCase().includes('dolphin')) ||
+          modelCatalog.find(m => m.id.toLowerCase().includes('uncensored') && !m.id.toLowerCase().includes('flash'));
         if (unc) return unc.id;
       }
 
-      const standardModels = modelCatalog.filter(m => !isUncensoredModel(m));
+      // Excluir modelos uncensored y flash experimentales que rechazan streaming
+      const stableStandard = modelCatalog.filter(m => {
+        const id = m.id.toLowerCase();
+        return !id.includes('uncensored') && !id.includes('dolphin') && !id.includes('flash');
+      });
 
-      if (isCodeTask && standardModels.length > 0) {
+      if (isCodeTask && stableStandard.length > 0) {
         const coder =
-          standardModels.find(m => (m.model_spec?.traits || []).includes('default_code')) ||
-          standardModels.find(m => m.id.toLowerCase().includes('coder')) ||
-          standardModels.find(m => m.id.toLowerCase().includes('qwen')) ||
-          standardModels.find(m => m.id.toLowerCase().includes('deepseek'));
+          stableStandard.find(m => m.id.toLowerCase().includes('coder')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('qwen')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('deepseek'));
         if (coder) return coder.id;
       }
 
-      if (standardModels.length > 0) {
+      if (stableStandard.length > 0) {
         const smart =
-          standardModels.find(m => (m.model_spec?.traits || []).includes('default')) ||
-          standardModels.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
-          standardModels.find(m => m.id.toLowerCase().includes('qwen')) ||
-          standardModels[0];
+          stableStandard.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('qwen')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('glm')) ||
+          stableStandard[0];
         if (smart) return smart.id;
       }
     }
@@ -1299,13 +1284,30 @@
     sendMessage();
   }
 
-  async function requestVeniceWithFallback(apiKey, modelId, apiMessages, useWebSearch, onStreamChunk) {
-    const urlsToTry = workingBaseUrl.endsWith('/v1')
-      ? ['[https://api.venice.ai/api/v1/chat/completions](https://api.venice.ai/api/v1/chat/completions)', '[https://api.venice.ai/api/chat/completions](https://api.venice.ai/api/chat/completions)']
-      : ['[https://api.venice.ai/api/chat/completions](https://api.venice.ai/api/chat/completions)', '[https://api.venice.ai/api/v1/chat/completions](https://api.venice.ai/api/v1/chat/completions)'];
+  async function requestVeniceStream(apiKey, modelId, apiMessages, useWebSearch, onStreamChunk) {
+    const endpoint = `${API_BASE}/chat/completions`;
+    let response = await fetch(endpoint, {
+      method: 'POST',
+      signal: abortController.signal,
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: modelId,
+        messages: apiMessages,
+        max_tokens: 8192,
+        temperature: 0.5,
+        stream: true,
+        venice_parameters: {
+          include_venice_system_prompt: true,
+          enable_web_search: useWebSearch ? 'auto' : 'off'
+        }
+      })
+    });
 
-    let response = null;
-    for (const endpoint of urlsToTry) {
+    // Respaldo automático si algún modelo rechaza stream o parámetros extra
+    if (response.status === 405 || response.status === 400) {
       response = await fetch(endpoint, {
         method: 'POST',
         signal: abortController.signal,
@@ -1314,22 +1316,13 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: modelId,
+          model: uncensoredMode ? 'venice-uncensored' : 'llama-3.3-70b',
           messages: apiMessages,
-          max_tokens: 8192,
+          max_tokens: 4096,
           temperature: 0.5,
-          stream: true,
-          venice_parameters: {
-            include_venice_system_prompt: true,
-            enable_web_search: useWebSearch ? 'auto' : 'off'
-          }
+          stream: true
         })
       });
-
-      if (response.status !== 405 && response.status !== 404) {
-        workingBaseUrl = endpoint.replace('/chat/completions', '');
-        break;
-      }
     }
 
     if (!response.ok) {
@@ -1412,7 +1405,7 @@
     ];
 
     try {
-      const { fullReply: addedChunk, hitTokenLimit } = await requestVeniceWithFallback(
+      const { fullReply: addedChunk, hitTokenLimit } = await requestVeniceStream(
         apiKey,
         chosenModel,
         continuationMessages,
@@ -1537,7 +1530,7 @@
 
     try {
       assistantBubble.textContent = '';
-      const { fullReply, hitTokenLimit } = await requestVeniceWithFallback(
+      const { fullReply, hitTokenLimit } = await requestVeniceStream(
         apiKey,
         chosenModel,
         apiMessages,
