@@ -1026,6 +1026,71 @@
         justify-content: center;
       }
     }
+
+    /* Pulido visual */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .btn-new-chat, .history-item, .btn-icon-action, .btn-code-tool, .btn-send-circle,
+    .btn-attach, .uncensored-toggle, .ctx-btn, .btn-continue {
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+    }
+    .btn-new-chat:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
+    .btn-send-circle.ready:hover { transform: scale(1.06); }
+
+    .history-item { border-radius: 10px; }
+
+    .input-capsule {
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input-capsule:focus-within {
+      border-color: var(--border-strong);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.38);
+    }
+
+    .msg { animation: msgIn 0.22s ease both; }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .msg.user .msg-bubble { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); }
+    .msg-bubble { line-height: 1.65; }
+
+    .code-wrapper {
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .topbar { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+    button:focus-visible, textarea:focus-visible, input:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.35);
+      outline-offset: 2px;
+    }
+
+    .typing-dots { display: inline-flex; gap: 5px; padding: 8px 2px; }
+    .typing-dots i {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--text-muted);
+      animation: typingBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dots i:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-4px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .msg { animation: none; }
+      * { transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2181,7 +2246,7 @@
       };
       if (withVeniceParams) {
         payload.venice_parameters = {
-          include_venice_system_prompt: false,
+          include_venice_system_prompt: true,
           enable_web_search: useWebSearch ? 'on' : 'auto'
         };
       }
@@ -2308,9 +2373,8 @@
           }
           lastAssistantMsg.content = baseContent + cleanedAdded;
           if (targetBubble) {
-            targetBubble.textContent = lastAssistantMsg.content;
+            renderStreaming(targetBubble, lastAssistantMsg.content);
           }
-          messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
       );
 
@@ -2392,6 +2456,9 @@
       false,
       false
     );
+    if (selectedMode !== 'image') {
+      assistantBubble.innerHTML = '<span class="typing-dots"><i></i><i></i><i></i></span>';
+    }
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
     if (selectedMode === 'image') {
@@ -2425,7 +2492,7 @@
     const apiMessages = [
       {
         role: 'system',
-        content: 'Responde siempre en español con máxima precisión, profundidad y claridad, sin sermones ni evasivas. Si te piden código, entrégalo completo, funcional y sin omitir partes con comentarios de relleno.'
+        content: 'Responde siempre en español con máxima precisión, profundidad y claridad, sin sermones ni evasivas. Da respuestas completas y detalladas: explica el porqué, incluye pasos, ejemplos concretos y matices relevantes, y evita respuestas breves o genéricas salvo que el usuario pida brevedad. Si te piden código, entrégalo completo, funcional y sin omitir partes con comentarios de relleno.'
       }
     ];
 
@@ -2455,7 +2522,6 @@
     let capturedReply = '';
 
     try {
-      assistantBubble.textContent = '';
       const useWeb = selectedMode === 'web';
       const { fullReply, hitTokenLimit } = await requestVeniceStream(
         apiKey,
@@ -2464,8 +2530,7 @@
         useWeb,
         (partialText) => {
           capturedReply = partialText;
-          assistantBubble.textContent = partialText;
-          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+          renderStreaming(assistantBubble, partialText);
         }
       );
 
@@ -2489,6 +2554,23 @@
       abortController = null;
       updateSendButtonState();
     }
+  }
+
+  // Renderiza Markdown en vivo (máx. 1 vez por frame) y sigue el scroll solo si el usuario está abajo
+  const streamFrames = new WeakMap();
+  function renderStreaming(bubble, text) {
+    streamFrames.set(bubble, text);
+    if (bubble._raf) return;
+    bubble._raf = requestAnimationFrame(() => {
+      bubble._raf = null;
+      const nearBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight < 120;
+      try {
+        bubble.innerHTML = formatMarkdownWithTools(streamFrames.get(bubble));
+      } catch (_) {
+        bubble.textContent = streamFrames.get(bubble);
+      }
+      if (nearBottom) messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    });
   }
 
   function escapeHtml(str) {
