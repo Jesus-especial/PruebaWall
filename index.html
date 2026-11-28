@@ -1190,7 +1190,9 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
 
-  const API_BASE = 'https://api.venice.ai/api/v1';
+  // Doble URL: /api para chat/completions (máxima potencia y sin 405) y /api/v1 para catálogo e imágenes
+  const CHAT_API_BASE = 'https://api.venice.ai/api';
+  const V1_API_BASE = 'https://api.venice.ai/api/v1';
 
   const apiKeyInput = document.getElementById('apiKey');
   const keyStatus = document.getElementById('keyStatus');
@@ -1354,10 +1356,19 @@
       keyStatus.textContent = 'Conectando...';
       keyStatus.style.color = '#9b9b9b';
 
-      const [textRes, imgRes] = await Promise.all([
-        fetch(`${API_BASE}/models?type=text`, { headers: { 'Authorization': `Bearer ${apiKey}` } }),
-        fetch(`${API_BASE}/models?type=image`, { headers: { 'Authorization': `Bearer ${apiKey}` } }).catch(() => null)
-      ]);
+      let textRes = await fetch(`${CHAT_API_BASE}/models?type=text`, {
+        headers: { 'Authorization': `Bearer ${apiKey}` }
+      }).catch(() => null);
+
+      if (!textRes || !textRes.ok) {
+        textRes = await fetch(`${V1_API_BASE}/models?type=text`, {
+          headers: { 'Authorization': `Bearer ${apiKey}` }
+        });
+      }
+
+      const imgRes = await fetch(`${V1_API_BASE}/models?type=image`, {
+        headers: { 'Authorization': `Bearer ${apiKey}` }
+      }).catch(() => null);
 
       const textJson = await textRes.json();
       if (textRes.ok && Array.isArray(textJson.data)) {
@@ -1525,6 +1536,12 @@
     return fullText;
   }
 
+  function isUncensoredModel(m) {
+    const id = (m.id || '').toLowerCase();
+    const traits = (m.model_spec?.traits || []).join(' ').toLowerCase();
+    return id.includes('uncensored') || id.includes('dolphin') || traits.includes('uncensored');
+  }
+
   function pickBestModel(promptText, hasImage) {
     const lowerPrompt = promptText.toLowerCase();
     const isCodeTask = activeToolMode === 'canvas' || /\b(html|css|javascript|js|python|código|codigo|script|función|funcion|web|página|pagina|tienda|div|api|sql|json)\b/.test(lowerPrompt);
@@ -1538,34 +1555,30 @@
       }
 
       if (uncensoredMode) {
-        const unc =
-          modelCatalog.find(m => m.id.toLowerCase().includes('venice-uncensored')) ||
-          modelCatalog.find(m => m.id.toLowerCase().includes('dolphin')) ||
-          modelCatalog.find(m => m.id.toLowerCase().includes('uncensored') && !m.id.toLowerCase().includes('flash'));
+        const unc = modelCatalog.find(m => isUncensoredModel(m));
         if (unc) return unc.id;
       }
 
-      const stableStandard = modelCatalog.filter(m => {
-        const id = m.id.toLowerCase();
-        return !id.includes('uncensored') && !id.includes('dolphin') && !id.includes('flash');
-      });
+      // Modo estándar: excluir únicamente modelos uncensored y priorizar traits oficiales de Venice
+      const standardModels = modelCatalog.filter(m => !isUncensoredModel(m));
 
-      if (isCodeTask && stableStandard.length > 0) {
+      if (isCodeTask && standardModels.length > 0) {
         const coder =
-          stableStandard.find(m => m.id.toLowerCase().includes('coder')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('deepseek')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('qwen'));
+          standardModels.find(m => (m.model_spec?.traits || []).includes('default_code')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('coder')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('qwen')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('deepseek'));
         if (coder) return coder.id;
       }
 
-      if (stableStandard.length > 0) {
+      if (standardModels.length > 0) {
         const smart =
-          stableStandard.find(m => m.id.toLowerCase().includes('deepseek')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('claude')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('gpt')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('qwen')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
-          stableStandard[0];
+          standardModels.find(m => (m.model_spec?.traits || []).includes('most_intelligent')) ||
+          standardModels.find(m => (m.model_spec?.traits || []).includes('default')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('deepseek')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('qwen')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
+          standardModels[0];
         if (smart) return smart.id;
       }
     }
@@ -1579,7 +1592,7 @@
     if (imageModelCatalog.length > 0) {
       if (uncensoredMode) {
         const nsfwModel =
-          imageModelCatalog.find(m => m.model_spec?.constraints?.promptCharacterLimit && m.model_spec?.capabilities?.supportsNsfw) ||
+          imageModelCatalog.find(m => m.model_spec?.capabilities?.supportsNsfw) ||
           imageModelCatalog.find(m => m.id.toLowerCase().includes('lustify')) ||
           imageModelCatalog.find(m => m.id.toLowerCase().includes('pony')) ||
           imageModelCatalog.find(m => !m.id.toLowerCase().includes('flux'));
@@ -2090,7 +2103,7 @@
   async function translateImagePromptToEnglish(apiKey, rawPrompt) {
     try {
       const helperModel = pickBestModel('translate', false);
-      const res = await fetch(`${API_BASE}/chat/completions`, {
+      const res = await fetch(`${CHAT_API_BASE}/chat/completions`, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -2127,7 +2140,7 @@
 
     if (referenceImageDataUrl) {
       const base64Clean = referenceImageDataUrl.split(',')[1];
-      const res = await fetch(`${API_BASE}/image/edit`, {
+      const res = await fetch(`${V1_API_BASE}/image/edit`, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -2153,7 +2166,7 @@
       if (json.data?.[0]?.url) return json.data[0].url;
       throw new Error('No se recibió imagen editada.');
     } else {
-      const res = await fetch(`${API_BASE}/image/generate`, {
+      const res = await fetch(`${V1_API_BASE}/image/generate`, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -2186,7 +2199,7 @@
   }
 
   async function requestVeniceStream(apiKey, modelId, apiMessages, useWebSearch, onStreamChunk) {
-    const endpoint = `${API_BASE}/chat/completions`;
+    const endpoint = `${CHAT_API_BASE}/chat/completions`;
     let response = await fetch(endpoint, {
       method: 'POST',
       signal: abortController.signal,
