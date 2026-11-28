@@ -1213,6 +1213,7 @@
   const activeModeText = document.getElementById('activeModeText');
 
   let modelCatalog = [];
+  let imageModelCatalog = [];
   let catalogPromise = null;
   let uncensoredMode = false;
   let chats = JSON.parse(localStorage.getItem('venice_clean_chats') || '[]');
@@ -1221,7 +1222,7 @@
   let isGenerating = false;
   let abortController = null;
   let pendingAttachment = null;
-  let activeToolMode = null; // 'image' | 'web' | 'canvas' | null
+  let activeToolMode = null;
 
   function triggerHaptic() {
     if (navigator.vibrate) {
@@ -1248,14 +1249,12 @@
     updateSendButtonState();
   });
 
-  // Cerrar menú contextual al tocar fuera
   document.addEventListener('click', (e) => {
     if (!chatContextMenu.contains(e.target) && !e.target.classList.contains('btn-chat-dots')) {
       chatContextMenu.classList.remove('open');
     }
   });
 
-  // Cierre inteligente del teclado al hacer scroll hacia arriba + mostrar/ocultar botón ↓
   let lastScrollTop = 0;
   messagesContainer.addEventListener('scroll', () => {
     const st = messagesContainer.scrollTop;
@@ -1293,7 +1292,6 @@
     chatContextMenu.classList.remove('open');
   }
 
-  // Bottom Sheet estilo Gemini
   function openToolsSheet() {
     triggerHaptic();
     promptInput.blur();
@@ -1356,18 +1354,26 @@
       keyStatus.textContent = 'Conectando...';
       keyStatus.style.color = '#9b9b9b';
 
-      const res = await fetch(`${API_BASE}/models?type=text`, {
-        headers: { 'Authorization': `Bearer ${apiKey}` }
-      });
+      const [textRes, imgRes] = await Promise.all([
+        fetch(`${API_BASE}/models?type=text`, { headers: { 'Authorization': `Bearer ${apiKey}` } }),
+        fetch(`${API_BASE}/models?type=image`, { headers: { 'Authorization': `Bearer ${apiKey}` } }).catch(() => null)
+      ]);
 
-      const json = await res.json();
-      if (res.ok && Array.isArray(json.data)) {
-        modelCatalog = json.data;
+      const textJson = await textRes.json();
+      if (textRes.ok && Array.isArray(textJson.data)) {
+        modelCatalog = textJson.data;
         keyStatus.textContent = 'Conectado ✓';
         keyStatus.style.color = '#10b981';
       } else {
         keyStatus.textContent = 'Clave inválida';
         keyStatus.style.color = '#ef4444';
+      }
+
+      if (imgRes && imgRes.ok) {
+        const imgJson = await imgRes.json();
+        if (Array.isArray(imgJson.data)) {
+          imageModelCatalog = imgJson.data;
+        }
       }
     } catch (_) {
       keyStatus.textContent = 'Sin red';
@@ -1565,6 +1571,25 @@
     if (hasImage) return 'qwen-2.5-vl';
     if (uncensoredMode) return 'venice-uncensored';
     return 'llama-3.3-70b';
+  }
+
+  function pickBestImageModel() {
+    if (imageModelCatalog.length > 0) {
+      if (uncensoredMode) {
+        const nsfwModel =
+          imageModelCatalog.find(m => m.model_spec?.constraints?.promptCharacterLimit && m.model_spec?.capabilities?.supportsNsfw) ||
+          imageModelCatalog.find(m => m.id.toLowerCase().includes('lustify')) ||
+          imageModelCatalog.find(m => m.id.toLowerCase().includes('pony')) ||
+          imageModelCatalog.find(m => !m.id.toLowerCase().includes('flux'));
+        if (nsfwModel) return nsfwModel.id;
+      }
+      const standardImg =
+        imageModelCatalog.find(m => m.id.toLowerCase().includes('flux-dev')) ||
+        imageModelCatalog.find(m => m.id.toLowerCase().includes('flux')) ||
+        imageModelCatalog[0];
+      if (standardImg) return standardImg.id;
+    }
+    return uncensoredMode ? 'lustify-sdxl' : 'flux-dev';
   }
 
   function createNewChat(render = true) {
@@ -2060,7 +2085,45 @@
     sendMessage();
   }
 
+  // Traduce y optimiza el prompt visual al inglés antes de enviarlo al motor de imagen
+  async function translateImagePromptToEnglish(apiKey, rawPrompt) {
+    try {
+      const helperModel = pickBestModel('translate', false);
+      const res = await fetch(`${API_BASE}/chat/completions`, {
+        method: 'POST',
+        signal: abortController.signal,
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: helperModel,
+          messages: [
+            {
+              role: 'system',
+              content: 'Translate the user image description into a vivid, detailed English image generation prompt. Return ONLY the English prompt without quotes, explanations, or moral disclaimers.'
+            },
+            { role: 'user', content: rawPrompt }
+          ],
+          max_tokens: 220,
+          temperature: 0.3,
+          stream: false,
+          venice_parameters: { include_venice_system_prompt: false }
+        })
+      });
+      if (!res.ok) return rawPrompt;
+      const data = await res.json();
+      const translated = data?.choices?.[0]?.message?.content?.trim();
+      return translated || rawPrompt;
+    } catch (_) {
+      return rawPrompt;
+    }
+  }
+
   async function generateOrEditImage(apiKey, promptText, referenceImageDataUrl) {
+    const englishPrompt = await translateImagePromptToEnglish(apiKey, promptText);
+    const chosenImgModel = pickBestImageModel();
+
     if (referenceImageDataUrl) {
       const base64Clean = referenceImageDataUrl.split(',')[1];
       const res = await fetch(`${API_BASE}/image/edit`, {
@@ -2071,7 +2134,7 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          prompt: promptText,
+          prompt: englishPrompt,
           image: base64Clean
         })
       });
@@ -2080,7 +2143,12 @@
         throw new Error(json?.error?.message || `Error HTTP ${res.status}`);
       }
       const b64 = json.images?.[0] || json.data?.[0]?.b64_json;
-      if (b64) return `data:image/png;base64,${b64}`;
+      if (b64) {
+        if (b64.length < 10000) {
+          throw new Error(`El filtro visual bloqueó la edición (${chosenImgModel}).`);
+        }
+        return `data:image/png;base64,${b64}`;
+      }
       if (json.data?.[0]?.url) return json.data[0].url;
       throw new Error('No se recibió imagen editada.');
     } else {
@@ -2092,8 +2160,8 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: uncensoredMode ? 'lustify-sdxl' : 'flux-dev',
-          prompt: promptText,
+          model: chosenImgModel,
+          prompt: englishPrompt,
           width: 1024,
           height: 1024,
           safe_mode: !uncensoredMode,
@@ -2105,7 +2173,13 @@
         throw new Error(json?.error?.message || `Error HTTP ${res.status}`);
       }
       const b64 = json.images?.[0] || json.data?.[0]?.b64_json;
-      if (b64) return `data:image/png;base64,${b64}`;
+      if (b64) {
+        // Un PNG negro vacío pesa ~3-5 KB (~4000-7000 chars en base64)
+        if (b64.length < 10000) {
+          throw new Error(`El filtro de seguridad bloqueó esta imagen en negro (modelo: ${chosenImgModel}).`);
+        }
+        return `data:image/png;base64,${b64}`;
+      }
       if (json.data?.[0]?.url) return json.data[0].url;
       throw new Error('No se recibió imagen generada.');
     }
@@ -2329,7 +2403,6 @@
     );
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-    // Flujo de generación o edición de imagen
     if (selectedMode === 'image') {
       try {
         const refImg = currentAtt?.type === 'image' ? currentAtt.dataUrl : null;
@@ -2345,7 +2418,7 @@
         if (error.name === 'AbortError') {
           assistantBubble.innerHTML = `<span style="color:#9b9b9b;">Detenido.</span>`;
         } else {
-          assistantBubble.innerHTML = `<span style="color:#f87171;">Error imagen: ${escapeHtml(error.message)}</span>`;
+          assistantBubble.innerHTML = `<span style="color:#f87171;">${escapeHtml(error.message)}</span>`;
         }
       } finally {
         isGenerating = false;
