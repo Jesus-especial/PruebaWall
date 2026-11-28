@@ -3,19 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <!-- Configuración PWA Pantalla Completa (iOS & Android) -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Asistente AI">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#06070a">
-  <link rel="manifest" id="pwaManifest">
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Asistente%20AI%22%2C%22short_name%22%3A%22Asistente%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2306070a%22%2C%22theme_color%22%3A%22%2306070a%22%7D">
   <title>Asistente AI</title>
-  <link href="[https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap](https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap)" rel="stylesheet">
-  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
-  <link rel="stylesheet" href="[https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css](https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css)">
-  <script src="[https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js](https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js)"></script>
-  <script src="[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js)"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bg-main: #06070a;
@@ -33,8 +32,11 @@
       margin: 0;
       padding: 0;
       font-family: 'Montserrat', sans-serif;
-      touch-action: manipulation; /* Evita zoom por doble toque */
       -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body, button, input, textarea, .uncensored-toggle, .history-item {
+      touch-action: manipulation;
     }
 
     html, body {
@@ -101,7 +103,8 @@
     }
 
     .api-box label {
-      display: block;
+      display: flex;
+      justify-content: space-between;
       font-size: 0.66rem;
       font-weight: 700;
       color: var(--text-muted);
@@ -109,7 +112,6 @@
       margin-bottom: 6px;
     }
 
-    /* font-size 16px obligatorio en móvil para evitar auto-zoom al enfocar */
     .api-box input {
       width: 100%;
       background: #06070a;
@@ -124,6 +126,7 @@
     .chat-history {
       flex: 1;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -245,6 +248,7 @@
     .messages {
       flex: 1;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 20px 16px;
       display: flex;
       flex-direction: column;
@@ -331,7 +335,6 @@
       border-color: var(--accent);
     }
 
-    /* Acordeón de pensamiento (<think>) */
     details.think-box {
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border-glass);
@@ -364,7 +367,6 @@
       background: rgba(0, 0, 0, 0.25);
     }
 
-    /* Markdown & Code styling */
     .msg-bubble p { margin-bottom: 10px; }
     .msg-bubble p:last-child { margin-bottom: 0; }
     .msg-bubble ul, .msg-bubble ol { margin: 8px 0 10px 20px; }
@@ -533,7 +535,6 @@
       color: #fff;
     }
 
-    /* font-size 16px obligatorio en móvil para evitar auto-zoom al enfocar */
     textarea#promptInput {
       flex: 1;
       background: transparent;
@@ -583,7 +584,6 @@
       line-height: 1.5;
     }
 
-    /* Live Preview Modal */
     .preview-modal {
       position: fixed;
       inset: 0;
@@ -650,13 +650,16 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <button class="btn-new-chat" onclick="createNewChat()">+ Nuevo Chat</button>
-      <button class="btn-close-sidebar" onclick="toggleSidebar()">✕</button>
+      <button type="button" class="btn-new-chat" onclick="createNewChat()">+ Nuevo Chat</button>
+      <button type="button" class="btn-close-sidebar" onclick="toggleSidebar()">✕</button>
     </div>
 
     <div class="api-box">
-      <label for="apiKey">API Key</label>
-      <input type="password" id="apiKey" placeholder="Pega tu clave..." onchange="saveApiKey()">
+      <label for="apiKey">
+        <span>API Key</span>
+        <span id="keyStatus" style="color:#10b981;"></span>
+      </label>
+      <input type="password" id="apiKey" placeholder="Pega tu clave..." oninput="saveApiKey()">
     </div>
 
     <div class="chat-history" id="chatHistory"></div>
@@ -665,7 +668,7 @@
   <main class="main">
     <header class="topbar">
       <div class="topbar-left">
-        <button class="btn-menu" onclick="toggleSidebar()">☰</button>
+        <button type="button" class="btn-menu" onclick="toggleSidebar()">☰</button>
         <span class="app-title">Asistente</span>
       </div>
 
@@ -681,14 +684,14 @@
       <div class="attachment-bar" id="attachmentBar">
         <img id="attThumb" src="" alt="" style="display:none;">
         <span class="attachment-name" id="attName"></span>
-        <button class="btn-remove-att" onclick="clearAttachment()">✕</button>
+        <button type="button" class="btn-remove-att" onclick="clearAttachment()">✕</button>
       </div>
 
       <div class="input-box">
         <input type="file" id="fileInput" style="display:none;" accept="image/*,.pdf,.html,.htm,.css,.js,.py,.txt,.json,.csv,.md" onchange="handleFileSelect(event)">
-        <button class="btn-attach" title="Subir imagen, PDF o código" onclick="document.getElementById('fileInput').click()">+</button>
+        <button type="button" class="btn-attach" title="Subir imagen, PDF o código" onclick="document.getElementById('fileInput').click()">+</button>
         <textarea id="promptInput" rows="1" placeholder="Escribe lo que sea..." onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
-        <button class="btn-send" id="sendBtn" onclick="handleSendOrStop()">Enviar</button>
+        <button type="button" class="btn-send" id="sendBtn" onclick="handleSendOrStop()">Enviar</button>
       </div>
     </div>
   </main>
@@ -696,39 +699,20 @@
   <div class="preview-modal" id="previewModal">
     <div class="preview-topbar">
       <span>Vista Previa en Vivo</span>
-      <button class="btn-close-preview" onclick="closePreview()">Cerrar ✕</button>
+      <button type="button" class="btn-close-preview" onclick="closePreview()">Cerrar ✕</button>
     </div>
     <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
   </div>
 
 <script>
-  // Bloqueo extra de gestos pinch-to-zoom y doble toque en Safari/iOS
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
-  document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
-  document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
-
-  // Generar manifiesto PWA dinámico embebido para pantalla completa en móvil
-  (function initPWA() {
-    const iconSvg = `<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0b0c12"/><circle cx="256" cy="256" r="130" fill="#7c3aed"/></svg>`;
-    const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
-    const manifest = {
-      name: 'Asistente AI',
-      short_name: 'Asistente',
-      start_url: '.',
-      display: 'standalone',
-      background_color: '#06070a',
-      theme_color: '#06070a',
-      icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
-    };
-    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-    document.getElementById('pwaManifest').href = URL.createObjectURL(blob);
-  })();
 
   if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = '[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js)';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
 
   const apiKeyInput = document.getElementById('apiKey');
+  const keyStatus = document.getElementById('keyStatus');
   const messagesContainer = document.getElementById('messagesContainer');
   const promptInput = document.getElementById('promptInput');
   const sendBtn = document.getElementById('sendBtn');
@@ -741,6 +725,7 @@
   const attName = document.getElementById('attName');
 
   let modelCatalog = [];
+  let catalogPromise = null;
   let uncensoredMode = false;
   let chats = JSON.parse(localStorage.getItem('venice_clean_chats') || '[]');
   let currentChatId = null;
@@ -752,9 +737,9 @@
     const savedKey = localStorage.getItem('venice_api_key');
     if (savedKey) {
       apiKeyInput.value = savedKey;
-      fetchCatalogSilently(savedKey);
+      catalogPromise = fetchCatalogSilently(savedKey);
     } else {
-      toggleSidebar();
+      sidebar.classList.add('open');
     }
 
     if (chats.length > 0) {
@@ -768,22 +753,34 @@
 
   function saveApiKey() {
     const key = apiKeyInput.value.trim();
-    if (key) {
-      localStorage.setItem('venice_api_key', key);
-      fetchCatalogSilently(key);
+    localStorage.setItem('venice_api_key', key);
+    if (key.length > 10) {
+      catalogPromise = fetchCatalogSilently(key);
+    } else {
+      keyStatus.textContent = '';
     }
   }
 
   async function fetchCatalogSilently(apiKey) {
     try {
-      const res = await fetch('[https://api.venice.ai/api/v1/models?type=text](https://api.venice.ai/api/v1/models?type=text)', {
+      keyStatus.textContent = 'Conectando...';
+      keyStatus.style.color = '#a78bfa';
+      const res = await fetch('https://api.venice.ai/api/v1/models?type=text', {
         headers: { 'Authorization': `Bearer ${apiKey}` }
       });
       const json = await res.json();
-      if (res.ok && json.data) {
+      if (res.ok && Array.isArray(json.data)) {
         modelCatalog = json.data;
+        keyStatus.textContent = 'Conectado ✓';
+        keyStatus.style.color = '#10b981';
+      } else {
+        keyStatus.textContent = 'Clave inválida';
+        keyStatus.style.color = '#f43f5e';
       }
-    } catch (_) {}
+    } catch (_) {
+      keyStatus.textContent = 'Sin red';
+      keyStatus.style.color = '#f43f5e';
+    }
   }
 
   function toggleSidebar() {
@@ -919,34 +916,37 @@
     if (modelCatalog.length > 0) {
       if (hasImage) {
         const visionModel =
+          modelCatalog.find(m => (m.model_spec?.traits || []).includes('default_vision')) ||
           modelCatalog.find(m => m.model_spec?.capabilities?.supportsVision) ||
           modelCatalog.find(m => m.id.toLowerCase().includes('vision') || m.id.toLowerCase().includes('vl') || m.id.toLowerCase().includes('mistral-small'));
         if (visionModel) return visionModel.id;
       }
 
       if (uncensoredMode) {
-        const unc = modelCatalog.find(m => {
-          const id = m.id.toLowerCase();
-          const traits = (m.model_spec?.traits || []).join(' ').toLowerCase();
-          return id.includes('uncensored') || id.includes('dolphin') || traits.includes('uncensored');
-        });
+        const unc =
+          modelCatalog.find(m => (m.model_spec?.traits || []).includes('default_uncensored')) ||
+          modelCatalog.find(m => {
+            const id = m.id.toLowerCase();
+            const traits = (m.model_spec?.traits || []).join(' ').toLowerCase();
+            return id.includes('uncensored') || id.includes('dolphin') || traits.includes('uncensored');
+          });
         if (unc) return unc.id;
       }
 
       if (isCodeTask) {
         const coder =
+          modelCatalog.find(m => (m.model_spec?.traits || []).includes('default_code')) ||
           modelCatalog.find(m => m.id.toLowerCase().includes('coder')) ||
           modelCatalog.find(m => m.id.toLowerCase().includes('deepseek')) ||
-          modelCatalog.find(m => m.id.toLowerCase().includes('qwen-2.5-72b')) ||
-          modelCatalog.find(m => m.id.toLowerCase().includes('qwen-3'));
+          modelCatalog.find(m => m.id.toLowerCase().includes('qwen'));
         if (coder) return coder.id;
       }
 
       const smart =
         modelCatalog.find(m => (m.model_spec?.traits || []).includes('default')) ||
         modelCatalog.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
-        modelCatalog.find(m => m.id.toLowerCase().includes('qwen-2.5-72b')) ||
-        modelCatalog.find(m => m.id.toLowerCase().includes('deepseek'));
+        modelCatalog.find(m => m.id.toLowerCase().includes('qwen')) ||
+        modelCatalog[0];
       if (smart) return smart.id;
     }
 
@@ -1011,7 +1011,7 @@
       div.onclick = () => switchChat(chat.id);
       div.innerHTML = `
         <span class="history-title">${escapeHtml(chat.title)}</span>
-        <button class="btn-del-chat" onclick="deleteChat('${chat.id}', event)">✕</button>
+        <button type="button" class="btn-del-chat" onclick="deleteChat('${chat.id}', event)">✕</button>
       `;
       chatHistoryEl.appendChild(div);
     });
@@ -1021,7 +1021,6 @@
     return chats.find(c => c.id === currentChatId);
   }
 
-  // Detectar si el texto tiene un bloque de código abierto sin cerrar (``` impar)
   function hasUnclosedCodeBlock(text) {
     const matches = text.match(/```/g);
     return matches ? matches.length % 2 !== 0 : false;
@@ -1041,7 +1040,6 @@
       return;
     }
 
-    // Encontrar el índice del último mensaje del usuario
     let lastUserIndex = -1;
     for (let i = chat.messages.length - 1; i >= 0; i--) {
       if (chat.messages[i].role === 'user') {
@@ -1062,7 +1060,7 @@
     if (needsContinue && !isGenerating) {
       const wrap = document.createElement('div');
       wrap.className = 'continue-wrap';
-      wrap.innerHTML = `<button class="btn-continue" onclick="continueResponse()">↻ Continuar y fusionar</button>`;
+      wrap.innerHTML = `<button type="button" class="btn-continue" onclick="continueResponse()">↻ Continuar y fusionar</button>`;
       messagesContainer.appendChild(wrap);
     }
 
@@ -1101,10 +1099,10 @@
       const actions = document.createElement('div');
       actions.className = 'msg-actions';
       if (showEdit) {
-        actions.innerHTML = `<button class="btn-msg-action" onclick="editLastUserMessage()">✎ Editar</button>`;
+        actions.innerHTML = `<button type="button" class="btn-msg-action" onclick="editLastUserMessage()">✎ Editar</button>`;
       }
       if (showRegenerate) {
-        actions.innerHTML = `<button class="btn-msg-action" onclick="regenerateLast()">↻ Regenerar</button>`;
+        actions.innerHTML = `<button type="button" class="btn-msg-action" onclick="regenerateLast()">↻ Regenerar</button>`;
       }
       msgDiv.appendChild(actions);
     }
@@ -1113,19 +1111,16 @@
     return bubble;
   }
 
-  // Separa bloques <think>...</think> en un acordeón colapsable antes de renderizar Markdown
   function extractThinkingBlocks(rawText) {
     let text = rawText || '';
     const thinkBlocks = [];
 
-    // Caso 1: <think> cerrado
     text = text.replace(/<think>([\s\S]*?)<\/think>/gi, (_, inner) => {
       const idx = thinkBlocks.length;
       thinkBlocks.push(inner.trim());
       return `\n\n@@THINK_BLOCK_${idx}@@\n\n`;
     });
 
-    // Caso 2: <think> abierto mientras hace streaming
     text = text.replace(/<think>([\s\S]*)$/gi, (_, inner) => {
       const idx = thinkBlocks.length;
       thinkBlocks.push(inner.trim());
@@ -1166,15 +1161,15 @@
       header.className = 'code-header';
 
       const previewButtonHtml = isHtml
-        ? `<button class="btn-code-tool preview-btn" onclick="openLivePreview(this)">Probar</button>`
+        ? `<button type="button" class="btn-code-tool preview-btn" onclick="openLivePreview(this)">Probar</button>`
         : '';
 
       header.innerHTML = `
         <span>${lang.toUpperCase()}</span>
         <div class="code-btns">
           ${previewButtonHtml}
-          <button class="btn-code-tool" onclick="downloadCodeBlock(this, '${lang}')">Descargar</button>
-          <button class="btn-code-tool" onclick="copyCodeBlock(this)">Copiar</button>
+          <button type="button" class="btn-code-tool" onclick="downloadCodeBlock(this, '${lang}')">Descargar</button>
+          <button type="button" class="btn-code-tool" onclick="copyCodeBlock(this)">Copiar</button>
         </div>
       `;
 
@@ -1221,13 +1216,11 @@
     modal.classList.remove('open');
   }
 
-  // Editar último mensaje del usuario
   function editLastUserMessage() {
     if (isGenerating) return;
     const chat = getCurrentChat();
     if (!chat || chat.messages.length === 0) return;
 
-    // Eliminar la última respuesta de la IA si existe
     if (chat.messages[chat.messages.length - 1].role === 'assistant') {
       chat.messages.pop();
     }
@@ -1288,7 +1281,6 @@
     sendMessage();
   }
 
-  // Fusión automática en la misma burbuja al continuar respuesta cortada
   async function continueResponse() {
     if (isGenerating) return;
     const apiKey = apiKeyInput.value.trim();
@@ -1298,12 +1290,15 @@
     const lastAssistantMsg = chat.messages[chat.messages.length - 1];
     if (lastAssistantMsg.role !== 'assistant') return;
 
+    if (modelCatalog.length === 0 && catalogPromise) {
+      await catalogPromise;
+    }
+
     isGenerating = true;
     abortController = new AbortController();
     sendBtn.textContent = '■';
     sendBtn.classList.add('stop-mode');
 
-    // Quitar el botón continuar de la pantalla mientras genera
     const contWrap = document.querySelector('.continue-wrap');
     if (contWrap) contWrap.remove();
 
@@ -1319,7 +1314,7 @@
         role: 'system',
         content: 'Continúa exactamente desde el último carácter donde se cortó tu respuesta anterior. NO repitas líneas anteriores, NO saludes ni expliques, y si estabas dentro de un bloque de código, NO vuelvas a abrir ``` al principio, sigue escribiendo el código directamente hasta cerrarlo.'
       },
-      ...chat.messages,
+      ...chat.messages.map(m => ({ role: m.role, content: m.content })),
       {
         role: 'user',
         content: 'Continúa exactamente desde donde te quedaste sin repetir nada.'
@@ -1376,7 +1371,6 @@
             if (choice?.delta?.content) {
               addedChunk += choice.delta.content;
               let cleanedAdded = addedChunk;
-              // Si estábamos dentro de código y el modelo volvió a poner ```html al inicio, limpiarlo
               if (wasInsideCode) {
                 cleanedAdded = cleanedAdded.replace(/^```[a-zA-Z]*\n?/, '');
               }
@@ -1415,11 +1409,15 @@
     const text = promptInput.value.trim();
 
     if (!apiKey) {
-      alert('Pega tu API Key en el menú lateral primero.');
-      toggleSidebar();
+      sidebar.classList.add('open');
+      apiKeyInput.focus();
       return;
     }
     if (!text && !pendingAttachment) return;
+
+    if (modelCatalog.length === 0) {
+      await fetchCatalogSilently(apiKey);
+    }
 
     const chat = getCurrentChat();
     const displayPrompt = text || (pendingAttachment ? `Analiza ${pendingAttachment.name}` : '');
@@ -1490,7 +1488,7 @@
     let hitTokenLimit = false;
 
     try {
-      const response = await fetch('https://api.venice.ai/api/v1/chat/completions', {
+      const response = await fetch('[https://api.venice.ai/api/v1/chat/completions](https://api.venice.ai/api/v1/chat/completions)', {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -1559,7 +1557,7 @@
           assistantBubble.innerHTML = `<span style="color:#9ca3af;">Detenido.</span>`;
         }
       } else {
-        assistantBubble.innerHTML = `<span style="color:#fda4af;">Error: ${escapeHtml(error.message)}</span>`;
+        assistantBubble.innerHTML = `<span style="color:#fda4af;">Error (${escapeHtml(chosenModel)}): ${escapeHtml(error.message)}</span>`;
       }
     } finally {
       isGenerating = false;
