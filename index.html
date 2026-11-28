@@ -79,7 +79,6 @@
       padding-top: env(safe-area-inset-top);
     }
 
-    /* Backdrop móvil al abrir sidebar */
     .sidebar-backdrop {
       display: none;
       position: fixed;
@@ -92,7 +91,6 @@
       display: block;
     }
 
-    /* Sidebar */
     .sidebar {
       width: 265px;
       background: var(--bg-sidebar);
@@ -229,7 +227,6 @@
       display: block;
     }
 
-    /* Menú contextual de chat (Renombrar / Eliminar) */
     .chat-context-menu {
       position: fixed;
       background: #2a2a2a;
@@ -270,7 +267,6 @@
       color: #f87171;
     }
 
-    /* Main Area */
     .main {
       position: relative;
       flex: 1;
@@ -281,7 +277,6 @@
       background: var(--bg-main);
     }
 
-    /* Topbar sólido sin efecto borroso */
     .topbar {
       background: var(--bg-main);
       padding: 12px 16px;
@@ -346,7 +341,6 @@
       box-shadow: 0 0 8px var(--uncensored);
     }
 
-    /* Messages Feed */
     .messages {
       flex: 1;
       overflow-y: auto;
@@ -366,7 +360,6 @@
       gap: 6px;
     }
 
-    /* Burbuja del usuario estilo ChatGPT (#2f2f2f) */
     .msg.user .msg-bubble {
       background: var(--bg-surface);
       color: var(--text-main);
@@ -425,7 +418,6 @@
       margin-bottom: 6px;
     }
 
-    /* Respuesta de la IA SIN CAJA directo sobre #212121 */
     .msg.assistant .msg-bubble {
       background: transparent;
       border: none;
@@ -436,7 +428,6 @@
       overflow-x: auto;
     }
 
-    /* Imagen generada por la IA */
     .gen-image-card {
       position: relative;
       max-width: 340px;
@@ -470,7 +461,6 @@
       gap: 5px;
     }
 
-    /* Barra de acciones limpia debajo de cada respuesta */
     .msg-actions {
       display: flex;
       align-items: center;
@@ -498,7 +488,6 @@
       color: var(--text-main);
     }
 
-    /* Acordeón de pensamiento */
     details.think-box {
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--border-subtle);
@@ -530,7 +519,6 @@
       white-space: pre-wrap;
     }
 
-    /* Markdown y Bloques de código estilo ChatGPT (#2f2f2f + #0d0d0d) */
     .msg-bubble p { margin-bottom: 12px; }
     .msg-bubble p:last-child { margin-bottom: 0; }
     .msg-bubble ul, .msg-bubble ol { margin: 8px 0 12px 20px; }
@@ -613,7 +601,6 @@
       line-height: 1.5;
     }
 
-    /* Botón Copiar adicional al final (esquina inferior derecha) del bloque */
     .code-footer-bar {
       position: absolute;
       bottom: 8px;
@@ -654,7 +641,6 @@
       cursor: pointer;
     }
 
-    /* Botón flotante "Bajar al final" (↓) */
     .scroll-bottom-btn {
       position: absolute;
       bottom: calc(74px + env(safe-area-inset-bottom));
@@ -683,7 +669,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Input Area estilo cápsula unificada pegada abajo */
     .input-area {
       background: var(--bg-main);
       padding: 6px 14px calc(10px + env(safe-area-inset-bottom));
@@ -814,7 +799,6 @@
       color: var(--text-muted);
     }
 
-    /* Botón de envío circular blanco (↑) con estado activo */
     .btn-send-circle {
       width: 34px;
       height: 34px;
@@ -857,7 +841,6 @@
       color: var(--text-main);
     }
 
-    /* Bottom Sheet estilo Gemini */
     .sheet-backdrop {
       display: none;
       position: fixed;
@@ -979,7 +962,6 @@
       color: var(--text-muted);
     }
 
-    /* Modal Vista Previa Web */
     .preview-modal {
       position: fixed;
       inset: 0;
@@ -1067,13 +1049,11 @@
     <div class="chat-history" id="chatHistory"></div>
   </aside>
 
-  <!-- Menú contextual para Renombrar / Eliminar chat -->
   <div class="chat-context-menu" id="chatContextMenu">
     <button type="button" class="ctx-btn" onclick="renameContextChat()">✎ Renombrar</button>
     <button type="button" class="ctx-btn danger" onclick="deleteContextChat()">🗑 Eliminar</button>
   </div>
 
-  <!-- Bottom Sheet estilo Gemini -->
   <div class="sheet-backdrop" id="sheetBackdrop" onclick="closeToolsSheet()"></div>
   <div class="tools-sheet" id="toolsSheet">
     <div class="sheet-handle"></div>
@@ -1142,13 +1122,11 @@
 
     <div class="messages" id="messagesContainer"></div>
 
-    <!-- Botón flotante Bajar al final (↓) -->
     <button type="button" class="scroll-bottom-btn" id="scrollBottomBtn" onclick="scrollToBottom(true)" aria-label="Bajar al final">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
     </button>
 
     <div class="input-area">
-      <!-- Píldora de herramienta activa (Crea imágenes / Web / Canvas) -->
       <div class="active-mode-bar" id="activeModeBar">
         <span class="mode-pill">
           <span id="activeModeText">Crea imágenes</span>
@@ -1190,9 +1168,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
 
-  // Doble URL: /api para chat/completions (máxima potencia y sin 405) y /api/v1 para catálogo e imágenes
-  const CHAT_API_BASE = 'https://api.venice.ai/api';
-  const V1_API_BASE = 'https://api.venice.ai/api/v1';
+  const API_BASE = 'https://api.venice.ai/api/v1';
 
   const apiKeyInput = document.getElementById('apiKey');
   const keyStatus = document.getElementById('keyStatus');
@@ -1356,19 +1332,10 @@
       keyStatus.textContent = 'Conectando...';
       keyStatus.style.color = '#9b9b9b';
 
-      let textRes = await fetch(`${CHAT_API_BASE}/models?type=text`, {
-        headers: { 'Authorization': `Bearer ${apiKey}` }
-      }).catch(() => null);
-
-      if (!textRes || !textRes.ok) {
-        textRes = await fetch(`${V1_API_BASE}/models?type=text`, {
-          headers: { 'Authorization': `Bearer ${apiKey}` }
-        });
-      }
-
-      const imgRes = await fetch(`${V1_API_BASE}/models?type=image`, {
-        headers: { 'Authorization': `Bearer ${apiKey}` }
-      }).catch(() => null);
+      const [textRes, imgRes] = await Promise.all([
+        fetch(`${API_BASE}/models?type=text`, { headers: { 'Authorization': `Bearer ${apiKey}` } }),
+        fetch(`${API_BASE}/models?type=image`, { headers: { 'Authorization': `Bearer ${apiKey}` } }).catch(() => null)
+      ]);
 
       const textJson = await textRes.json();
       if (textRes.ok && Array.isArray(textJson.data)) {
@@ -1555,19 +1522,21 @@
       }
 
       if (uncensoredMode) {
-        const unc = modelCatalog.find(m => isUncensoredModel(m));
+        const unc =
+          modelCatalog.find(m => m.id.toLowerCase().includes('venice-uncensored')) ||
+          modelCatalog.find(m => m.id.toLowerCase().includes('dolphin')) ||
+          modelCatalog.find(m => isUncensoredModel(m));
         if (unc) return unc.id;
       }
 
-      // Modo estándar: excluir únicamente modelos uncensored y priorizar traits oficiales de Venice
       const standardModels = modelCatalog.filter(m => !isUncensoredModel(m));
 
       if (isCodeTask && standardModels.length > 0) {
         const coder =
           standardModels.find(m => (m.model_spec?.traits || []).includes('default_code')) ||
           standardModels.find(m => m.id.toLowerCase().includes('coder')) ||
-          standardModels.find(m => m.id.toLowerCase().includes('qwen')) ||
-          standardModels.find(m => m.id.toLowerCase().includes('deepseek'));
+          standardModels.find(m => m.id.toLowerCase().includes('deepseek')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('qwen'));
         if (coder) return coder.id;
       }
 
@@ -1576,6 +1545,8 @@
           standardModels.find(m => (m.model_spec?.traits || []).includes('most_intelligent')) ||
           standardModels.find(m => (m.model_spec?.traits || []).includes('default')) ||
           standardModels.find(m => m.id.toLowerCase().includes('deepseek')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('claude')) ||
+          standardModels.find(m => m.id.toLowerCase().includes('gpt')) ||
           standardModels.find(m => m.id.toLowerCase().includes('qwen')) ||
           standardModels.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
           standardModels[0];
@@ -2103,7 +2074,7 @@
   async function translateImagePromptToEnglish(apiKey, rawPrompt) {
     try {
       const helperModel = pickBestModel('translate', false);
-      const res = await fetch(`${CHAT_API_BASE}/chat/completions`, {
+      const res = await fetch(`${API_BASE}/chat/completions`, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -2140,7 +2111,7 @@
 
     if (referenceImageDataUrl) {
       const base64Clean = referenceImageDataUrl.split(',')[1];
-      const res = await fetch(`${V1_API_BASE}/image/edit`, {
+      const res = await fetch(`${API_BASE}/image/edit`, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -2166,7 +2137,7 @@
       if (json.data?.[0]?.url) return json.data[0].url;
       throw new Error('No se recibió imagen editada.');
     } else {
-      const res = await fetch(`${V1_API_BASE}/image/generate`, {
+      const res = await fetch(`${API_BASE}/image/generate`, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -2199,43 +2170,50 @@
   }
 
   async function requestVeniceStream(apiKey, modelId, apiMessages, useWebSearch, onStreamChunk) {
-    const endpoint = `${CHAT_API_BASE}/chat/completions`;
-    let response = await fetch(endpoint, {
-      method: 'POST',
-      signal: abortController.signal,
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: modelId,
+    const endpoint = `${API_BASE}/chat/completions`;
+    const makeFetch = (targetModel, withVeniceParams) => {
+      const payload = {
+        model: targetModel,
         messages: apiMessages,
         max_tokens: 8192,
         temperature: 0.7,
-        stream: true,
-        venice_parameters: {
-          include_venice_system_prompt: true,
+        stream: true
+      };
+      if (withVeniceParams) {
+        payload.venice_parameters = {
+          include_venice_system_prompt: false,
           enable_web_search: useWebSearch ? 'on' : 'auto'
-        }
-      })
-    });
-
-    if (response.status === 405 || response.status === 400) {
-      response = await fetch(endpoint, {
+        };
+      }
+      return fetch(endpoint, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          model: uncensoredMode ? 'venice-uncensored' : 'llama-3.3-70b',
-          messages: apiMessages,
-          max_tokens: 4096,
-          temperature: 0.7,
-          stream: true
-        })
+        body: JSON.stringify(payload)
       });
+    };
+
+    let response;
+    try {
+      response = await makeFetch(modelId, true);
+    } catch (netErr) {
+      if (netErr.name === 'AbortError') throw netErr;
+      const fallbackModel = uncensoredMode ? 'dolphin-2.9.2-qwen2-72b' : 'llama-3.3-70b';
+      response = await makeFetch(fallbackModel, false);
+    }
+
+    if (!response.ok) {
+      const fallbackModel = uncensoredMode ? 'dolphin-2.9.2-qwen2-72b' : 'llama-3.3-70b';
+      if (modelId !== fallbackModel) {
+        try {
+          response = await makeFetch(fallbackModel, false);
+        } catch (netErr) {
+          if (netErr.name === 'AbortError') throw netErr;
+        }
+      }
     }
 
     if (!response.ok) {
@@ -2447,7 +2425,7 @@
     const apiMessages = [
       {
         role: 'system',
-        content: 'Responde siempre en español con máxima precisión, profundidad y claridad. Si te piden código, entrégalo completo, funcional y sin omitir partes con comentarios de relleno.'
+        content: 'Responde siempre en español con máxima precisión, profundidad y claridad, sin sermones ni evasivas. Si te piden código, entrégalo completo, funcional y sin omitir partes con comentarios de relleno.'
       }
     ];
 
