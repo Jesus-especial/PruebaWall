@@ -1553,16 +1553,18 @@
       if (isCodeTask && stableStandard.length > 0) {
         const coder =
           stableStandard.find(m => m.id.toLowerCase().includes('coder')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('qwen')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('deepseek'));
+          stableStandard.find(m => m.id.toLowerCase().includes('deepseek')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('qwen'));
         if (coder) return coder.id;
       }
 
       if (stableStandard.length > 0) {
         const smart =
-          stableStandard.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('deepseek')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('claude')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('gpt')) ||
           stableStandard.find(m => m.id.toLowerCase().includes('qwen')) ||
-          stableStandard.find(m => m.id.toLowerCase().includes('glm')) ||
+          stableStandard.find(m => m.id.toLowerCase().includes('llama-3.3-70b')) ||
           stableStandard[0];
         if (smart) return smart.id;
       }
@@ -2085,7 +2087,6 @@
     sendMessage();
   }
 
-  // Traduce y optimiza el prompt visual al inglés antes de enviarlo al motor de imagen
   async function translateImagePromptToEnglish(apiKey, rawPrompt) {
     try {
       const helperModel = pickBestModel('translate', false);
@@ -2174,7 +2175,6 @@
       }
       const b64 = json.images?.[0] || json.data?.[0]?.b64_json;
       if (b64) {
-        // Un PNG negro vacío pesa ~3-5 KB (~4000-7000 chars en base64)
         if (b64.length < 10000) {
           throw new Error(`El filtro de seguridad bloqueó esta imagen en negro (modelo: ${chosenImgModel}).`);
         }
@@ -2198,11 +2198,11 @@
         model: modelId,
         messages: apiMessages,
         max_tokens: 8192,
-        temperature: 0.5,
+        temperature: 0.7,
         stream: true,
         venice_parameters: {
           include_venice_system_prompt: true,
-          enable_web_search: useWebSearch ? 'on' : 'off'
+          enable_web_search: useWebSearch ? 'on' : 'auto'
         }
       })
     });
@@ -2219,7 +2219,7 @@
           model: uncensoredMode ? 'venice-uncensored' : 'llama-3.3-70b',
           messages: apiMessages,
           max_tokens: 4096,
-          temperature: 0.5,
+          temperature: 0.7,
           stream: true
         })
       });
