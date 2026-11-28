@@ -2,92 +2,205 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AI</title>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Asistente AI">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#212121">
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Asistente%20AI%22%2C%22short_name%22%3A%22Asistente%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23212121%22%2C%22theme_color%22%3A%22%23212121%22%7D">
+  <title>Asistente</title>
+  <script>
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 180;
+      c.height = 180;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#171717';
+      ctx.fillRect(0, 0, 180, 180);
+      ctx.strokeStyle = '#ececec';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(90, 90, 44, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ececec';
+      ctx.beginPath();
+      ctx.arc(90, 90, 14, 0, Math.PI * 2);
+      ctx.fill();
+      document.getElementById('appleTouchIcon').href = c.toDataURL('image/png');
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
+    #sendBtn { font-size: 0; }
+    #sendBtn svg { display: none; }
+    #sendBtn::before { content: '↑'; font-size: 20px; font-weight: bold; }
+    #sendBtn.stop-mode::before { content: '■'; font-size: 13px; }
+    .btn-msg-action {
+      background: transparent; border: 0; color: var(--text-muted);
+      border-radius: 8px; padding: 6px 8px; font-size: .75rem; cursor: pointer;
+    }
+    .btn-del-chat {
+      background: none; border: 0; color: var(--text-muted);
+      cursor: pointer; padding: 2px 6px;
+    }
+    .edit-message-bar {
+      max-width: 760px; margin: 0 auto 8px; color: var(--text-muted);
+      display: none; align-items: center; justify-content: space-between;
+      font-size: .78rem;
+    }
+    .edit-message-bar.visible { display: flex; }
+    .edit-message-bar button {
+      background: none; border: 0; color: var(--text-main); cursor: pointer;
+    }
+    .rename-dialog {
+      position: fixed; inset: 0; z-index: 250; display: flex;
+      align-items: center; justify-content: center;
+      padding: 20px; background: rgba(0, 0, 0, .65);
+    }
+    .rename-dialog[hidden] { display: none; }
+    .rename-dialog form {
+      width: 100%; max-width: 380px; padding: 20px;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      border-radius: 16px;
+    }
+    .rename-dialog label { display: block; margin-bottom: 12px; font-size: .9rem; }
+    .rename-dialog input {
+      width: 100%; padding: 10px; background: var(--bg-main);
+      border: 1px solid var(--border-strong); border-radius: 8px;
+      color: var(--text-main); font-size: 16px;
+    }
+    .rename-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .rename-dialog-actions button {
+      padding: 8px 12px; border: 1px solid var(--border-strong);
+      border-radius: 8px; background: var(--bg-surface-hover);
+      color: var(--text-main); cursor: pointer;
+    }
+
     :root {
-      --bg-main: #06070a;
-      --bg-sidebar: #0b0c12;
-      --bg-card: rgba(20, 22, 32, 0.85);
-      --border-glass: rgba(255, 255, 255, 0.08);
-      --accent: #7c3aed;
-      --uncensored: #f43f5e;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
+      --bg-main: #212121;
+      --bg-sidebar: #171717;
+      --bg-surface: #2f2f2f;
+      --bg-surface-hover: #383838;
+      --bg-code: #0d0d0d;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-main: #ececec;
+      --text-muted: #9b9b9b;
+      --text-dim: #737373;
+      --uncensored: #ef4444;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Montserrat', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body, button, input, textarea, .uncensored-toggle, .history-item, .scroll-bottom-btn {
+      touch-action: manipulation;
+    }
+
+    html, body {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
     }
 
     body {
-      background: var(--bg-main);
-      color: var(--text-main);
-      height: 100dvh;
       display: flex;
-      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top);
     }
 
-    /* Sidebar */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 40;
+    }
+
+    .sidebar-backdrop.open {
+      display: block;
+    }
+
     .sidebar {
       width: 265px;
+      flex: 0 0 265px;
+      min-height: 0;
       background: var(--bg-sidebar);
-      border-right: 1px solid var(--border-glass);
+      border-right: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
-      padding: 16px;
-      transition: transform 0.25s ease;
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
       z-index: 50;
+      user-select: none;
     }
 
     .sidebar-header {
       display: flex;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .btn-new-chat {
       flex: 1;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 11px;
-      padding: 11px;
-      font-size: 0.82rem;
-      font-weight: 700;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-new-chat:active {
+      background: var(--bg-surface-hover);
     }
 
     .btn-close-sidebar {
       display: none;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--border-glass);
-      color: #fff;
-      border-radius: 11px;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 10px;
       padding: 0 12px;
       cursor: pointer;
     }
 
     .api-box {
       background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border-glass);
-      border-radius: 11px;
-      padding: 10px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 10px;
       margin-bottom: 14px;
     }
 
     .api-box label {
-      display: block;
-      font-size: 0.66rem;
-      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 600;
       color: var(--text-muted);
       text-transform: uppercase;
       margin-bottom: 6px;
@@ -95,77 +208,134 @@
 
     .api-box input {
       width: 100%;
-      background: #06070a;
-      border: 1px solid var(--border-glass);
+      background: #101010;
+      border: 1px solid var(--border-subtle);
       border-radius: 8px;
       padding: 8px 10px;
-      color: #fff;
-      font-size: 0.78rem;
+      color: var(--text-main);
+      font-size: 16px;
       outline: none;
     }
 
     .chat-history {
       flex: 1;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 2px;
+    }
+
+    .history-group-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      padding: 10px 10px 4px;
     }
 
     .history-item {
+      position: relative;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px;
+      padding: 10px 10px;
       border-radius: 10px;
-      font-size: 0.78rem;
+      font-size: 0.84rem;
       color: var(--text-muted);
       cursor: pointer;
-      border: 1px solid transparent;
+      transition: background 0.15s;
     }
 
     .history-item:hover, .history-item.active {
-      background: rgba(255, 255, 255, 0.06);
-      color: #fff;
-      border-color: var(--border-glass);
+      background: var(--bg-surface);
+      color: var(--text-main);
     }
 
     .history-title {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 180px;
+      flex: 1;
+      padding-right: 6px;
     }
 
-    .btn-del-chat {
+    .btn-chat-dots {
+      display: none;
       background: none;
       border: none;
-      color: #6b7280;
+      color: var(--text-muted);
       cursor: pointer;
-      font-size: 0.85rem;
-      padding: 2px 5px;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
     }
 
-    .btn-del-chat:hover { color: var(--uncensored); }
+    .history-item.active .btn-chat-dots,
+    .history-item:hover .btn-chat-dots {
+      display: block;
+    }
 
-    /* Main Area */
+    .chat-context-menu {
+      position: fixed;
+      background: #2a2a2a;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      min-width: 155px;
+    }
+
+    .chat-context-menu.open {
+      display: flex;
+    }
+
+    .ctx-btn {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctx-btn:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    .ctx-btn.danger {
+      color: #f87171;
+    }
+
     .main {
+      position: relative;
       flex: 1;
       display: flex;
       flex-direction: column;
-      height: 100dvh;
+      height: 100%;
       min-width: 0;
+      min-height: 0;
+      background: var(--bg-main);
     }
 
-    /* Topbar minimalista sin modelos */
     .topbar {
-      background: rgba(11, 12, 18, 0.9);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border-glass);
+      background: var(--bg-main);
       padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-shrink: 0;
+      gap: 12px;
+      z-index: 20;
     }
 
     .topbar-left {
@@ -176,47 +346,45 @@
 
     .btn-menu {
       display: none;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--border-glass);
-      color: #fff;
-      border-radius: 9px;
-      padding: 7px 11px;
-      font-size: 0.85rem;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 6px;
       cursor: pointer;
     }
 
     .app-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      letter-spacing: -0.2px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-main);
     }
 
-    /* Único interruptor: Normal vs Sin Censura */
     .uncensored-toggle {
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-glass);
-      padding: 6px 13px;
+      gap: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
       border-radius: 20px;
       cursor: pointer;
       font-size: 0.74rem;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--text-muted);
       transition: all 0.2s;
       user-select: none;
+      white-space: nowrap;
     }
 
     .uncensored-toggle.active {
-      background: rgba(244, 63, 94, 0.16);
-      border-color: rgba(244, 63, 94, 0.5);
-      color: #fda4af;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
     }
 
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #10b981;
     }
@@ -226,43 +394,69 @@
       box-shadow: 0 0 8px var(--uncensored);
     }
 
-    /* Messages Feed */
     .messages {
       flex: 1;
+      min-height: 0;
+      min-width: 0;
       overflow-y: auto;
-      padding: 20px 16px;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px 28px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 22px;
     }
 
     .msg {
-      max-width: 800px;
+      max-width: 760px;
       width: 100%;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      min-width: 0;
     }
 
     .msg.user .msg-bubble {
-      background: rgba(124, 58, 237, 0.2);
-      border: 1px solid rgba(124, 58, 237, 0.35);
+      background: var(--bg-surface);
+      color: var(--text-main);
       align-self: flex-end;
-      border-radius: 18px 18px 4px 18px;
-      padding: 12px 16px;
-      font-size: 0.88rem;
+      border-radius: 22px;
+      padding: 11px 16px;
+      font-size: 0.93rem;
       line-height: 1.5;
-      max-width: 86%;
+      max-width: 84%;
       white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .user-text-collapsed {
+      display: -webkit-box;
+      -webkit-line-clamp: 6;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .btn-expand-user {
+      background: none;
+      border: none;
+      color: #b4b4b4;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin-top: 6px;
+      cursor: pointer;
+      display: inline-block;
+      text-decoration: underline;
+    }
+
+    .msg.user .msg-actions {
+      align-self: flex-end;
     }
 
     .user-attachment-preview {
       margin-bottom: 8px;
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
       max-width: 230px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
     }
 
     .user-attachment-preview img {
@@ -272,147 +466,320 @@
 
     .user-file-badge {
       display: inline-block;
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.3);
       padding: 5px 10px;
       border-radius: 8px;
-      font-size: 0.74rem;
-      font-weight: 600;
+      font-size: 0.75rem;
+      font-weight: 500;
       margin-bottom: 6px;
     }
 
     .msg.assistant .msg-bubble {
-      background: var(--bg-card);
-      border: 1px solid var(--border-glass);
-      border-radius: 18px 18px 18px 4px;
-      padding: 15px 18px;
-      font-size: 0.89rem;
-      line-height: 1.65;
+      background: transparent;
+      border: none;
+      padding: 2px 2px;
+      font-size: 0.94rem;
+      line-height: 1.68;
+      color: var(--text-main);
       overflow-x: auto;
+      overflow-wrap: anywhere;
+    }
+
+    .gen-image-card {
+      position: relative;
+      max-width: 340px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      margin-top: 4px;
+    }
+
+    .gen-image-card img {
+      width: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    .btn-download-gen-img {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(23, 23, 23, 0.85);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .msg-actions {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 4px;
       margin-top: 2px;
     }
 
-    .btn-msg-action {
+    .btn-icon-action {
       background: transparent;
-      border: 1px solid var(--border-glass);
+      border: none;
       color: var(--text-muted);
       border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 0.7rem;
-      font-weight: 600;
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      font-weight: 500;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, color 0.15s;
     }
 
-    .btn-msg-action:hover {
-      color: #fff;
-      border-color: var(--accent);
+    .btn-icon-action:hover, .btn-icon-action:active {
+      background: var(--bg-surface);
+      color: var(--text-main);
     }
 
-    /* Markdown & Code styling */
-    .msg-bubble p { margin-bottom: 10px; }
+    details.think-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    details.think-box summary {
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+
+    details.think-box summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.think-box .think-content {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .msg-bubble p { margin-bottom: 12px; }
     .msg-bubble p:last-child { margin-bottom: 0; }
-    .msg-bubble ul, .msg-bubble ol { margin: 8px 0 10px 20px; }
-    .msg-bubble li { margin-bottom: 5px; }
+    .msg-bubble ul, .msg-bubble ol { margin: 8px 0 12px 20px; }
+    .msg-bubble li { margin-bottom: 6px; }
     .msg-bubble code {
       font-family: 'JetBrains Mono', monospace;
-      background: rgba(0, 0, 0, 0.45);
-      padding: 2px 5px;
-      border-radius: 5px;
-      font-size: 0.81rem;
+      background: var(--bg-surface);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.83rem;
     }
 
     .code-wrapper {
       position: relative;
-      margin: 12px 0;
-      border-radius: 11px;
+      margin: 14px 0;
+      border-radius: 12px;
       overflow: hidden;
-      border: 1px solid var(--border-glass);
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
     }
 
     .code-header {
-      background: #141722;
-      padding: 6px 10px;
+      background: var(--bg-surface);
+      padding: 7px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       color: var(--text-muted);
-      gap: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .code-lang-label {
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: lowercase;
+      font-size: 0.75rem;
+      color: #b4b4b4;
     }
 
     .code-btns {
       display: flex;
-      gap: 6px;
+      align-items: center;
+      gap: 8px;
     }
 
     .btn-code-tool {
-      background: rgba(255, 255, 255, 0.09);
+      background: transparent;
       border: none;
-      color: #fff;
-      padding: 4px 9px;
+      color: #d4d4d4;
+      padding: 4px 7px;
       border-radius: 6px;
-      font-size: 0.69rem;
-      font-weight: 600;
+      font-size: 0.73rem;
+      font-weight: 500;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
-    .btn-code-tool:hover { background: var(--accent); }
-    .btn-code-tool.preview-btn { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    .btn-code-tool.preview-btn:hover { background: #10b981; color: #000; }
+    .btn-code-tool:hover, .btn-code-tool:active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .btn-code-tool.preview-btn {
+      color: #6ee7b7;
+    }
 
     .code-wrapper pre {
       margin: 0;
-      padding: 12px;
+      padding: 14px 14px 36px;
       overflow-x: auto;
-      background: #0a0c12;
+      background: var(--bg-code);
     }
 
     .code-wrapper pre code {
       background: transparent;
       padding: 0;
-      font-size: 0.8rem;
-      line-height: 1.45;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      overflow-wrap: normal;
+    }
+
+    .code-footer-bar {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-copy-bottom {
+      background: rgba(47, 47, 47, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: #e5e5e5;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.71rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-copy-bottom:active {
+      background: var(--bg-surface-hover);
     }
 
     .continue-wrap {
-      max-width: 800px;
+      max-width: 760px;
       width: 100%;
       margin: 0 auto;
     }
 
     .btn-continue {
-      background: rgba(124, 58, 237, 0.22);
-      border: 1px solid var(--accent);
-      color: #ddd6fe;
-      padding: 8px 14px;
-      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      padding: 9px 15px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .scroll-bottom-btn {
+      position: absolute;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 25;
+    }
+
+    .scroll-bottom-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .input-area {
+      background: var(--bg-main);
+      flex-shrink: 0;
+      min-width: 0;
+      padding: 6px 14px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .active-mode-bar {
+      max-width: 760px;
+      margin: 0 auto 8px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .active-mode-bar.visible {
+      display: flex;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      border-radius: 16px;
+      padding: 5px 11px;
       font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .mode-pill button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
       font-weight: 700;
       cursor: pointer;
     }
 
-    /* Input Area */
-    .input-area {
-      background: rgba(11, 12, 18, 0.96);
-      border-top: 1px solid var(--border-glass);
-      padding: 10px 16px 14px;
-    }
-
     .attachment-bar {
-      max-width: 800px;
+      max-width: 760px;
       margin: 0 auto 8px;
       display: none;
       align-items: center;
       gap: 10px;
-      background: rgba(124, 58, 237, 0.14);
-      border: 1px solid rgba(124, 58, 237, 0.35);
-      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
       padding: 6px 12px;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
     }
 
     .attachment-bar.visible {
@@ -420,10 +787,10 @@
     }
 
     .attachment-bar img {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       object-fit: cover;
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     .attachment-name {
@@ -431,44 +798,39 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      color: #e5e7eb;
-      font-weight: 600;
+      color: var(--text-main);
+      font-weight: 500;
     }
 
     .btn-remove-att {
       background: none;
       border: none;
-      color: #fda4af;
+      color: var(--text-muted);
       font-weight: 700;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.95rem;
     }
 
-    .input-box {
-      max-width: 800px;
+    .input-capsule {
+      max-width: 760px;
       margin: 0 auto;
       display: flex;
       gap: 8px;
       align-items: flex-end;
-      background: #121521;
-      border: 1px solid var(--border-glass);
-      border-radius: 18px;
-      padding: 8px 10px;
-    }
-
-    .input-box:focus-within {
-      border-color: var(--accent);
+      background: var(--bg-surface);
+      border-radius: 26px;
+      padding: 7px 9px 7px 10px;
     }
 
     .btn-attach {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--border-glass);
-      color: #d1d5db;
-      border-radius: 11px;
-      width: 36px;
-      height: 36px;
-      font-size: 1.15rem;
-      font-weight: 700;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      font-size: 1.35rem;
+      font-weight: 400;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -476,40 +838,56 @@
       flex-shrink: 0;
     }
 
-    .btn-attach:hover {
-      background: rgba(124, 58, 237, 0.25);
-      color: #fff;
+    .btn-attach:active {
+      background: var(--bg-surface-hover);
     }
 
     textarea#promptInput {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
-      color: #fff;
-      font-size: 0.9rem;
+      color: var(--text-main);
+      font-size: 16px;
       resize: none;
       max-height: 150px;
       min-height: 24px;
       line-height: 1.45;
       outline: none;
-      padding: 6px 4px;
+      padding: 5px 2px;
     }
 
-    .btn-send {
-      background: var(--accent);
-      color: #fff;
+    textarea#promptInput::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn-send-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       border: none;
-      border-radius: 11px;
-      padding: 9px 15px;
-      font-size: 0.82rem;
-      font-weight: 700;
+      background: #676767;
+      color: #212121;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      white-space: nowrap;
-      height: 36px;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
     }
 
-    .btn-send.stop-mode {
-      background: var(--uncensored);
+    .btn-send-circle.ready {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .btn-send-circle.ready:active {
+      transform: scale(0.92);
+    }
+
+    .btn-send-circle.stop-mode {
+      background: #ffffff;
+      color: #000000;
     }
 
     .welcome-card {
@@ -520,24 +898,145 @@
     }
 
     .welcome-card h2 {
-      font-size: 1.3rem;
-      margin-bottom: 8px;
+      font-size: 1.45rem;
+      font-weight: 600;
+      color: var(--text-main);
     }
 
-    .welcome-card p {
+    .sheet-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 80;
+    }
+
+    .sheet-backdrop.open {
+      display: block;
+    }
+
+    .tools-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #1e1e1e;
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+      z-index: 90;
+      transform: translateY(105%);
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      max-width: 600px;
+      max-height: calc(100vh - 16px);
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: 0 auto;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .tools-sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 4px;
+      background: #4a4a4a;
+      margin: 0 auto 16px;
+    }
+
+    .sheet-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .sheet-card-btn {
+      background: var(--bg-surface);
+      border: none;
+      border-radius: 18px;
+      padding: 16px 10px;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .sheet-card-btn:active {
+      background: var(--bg-surface-hover);
+    }
+
+    .sheet-card-btn span {
       font-size: 0.84rem;
-      color: var(--text-muted);
-      line-height: 1.5;
+      font-weight: 500;
     }
 
-    /* Live Preview Modal */
+    .sheet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sheet-list-item {
+      background: transparent;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .sheet-list-item:active {
+      background: var(--bg-surface);
+    }
+
+    .sheet-item-icon {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      flex-shrink: 0;
+    }
+
+    .sheet-item-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sheet-item-title {
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .sheet-item-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
     .preview-modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.88);
+      background: #171717;
       z-index: 100;
       display: none;
       flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     .preview-modal.open {
@@ -545,27 +1044,27 @@
     }
 
     .preview-topbar {
-      background: #0b0c12;
+      background: #171717;
       padding: 10px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid var(--border-glass);
+      border-bottom: 1px solid var(--border-subtle);
     }
 
     .preview-topbar span {
-      font-size: 0.82rem;
-      font-weight: 700;
+      font-size: 0.85rem;
+      font-weight: 600;
     }
 
     .btn-close-preview {
-      background: var(--uncensored);
-      color: #fff;
-      border: none;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
       border-radius: 8px;
       padding: 6px 14px;
       font-size: 0.78rem;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
     }
 
@@ -582,37 +1081,147 @@
         top: 0;
         left: 0;
         bottom: 0;
+        width: min(320px, 86vw);
         transform: translateX(-100%);
       }
       .sidebar.open {
         transform: translateX(0);
       }
       .btn-menu, .btn-close-sidebar {
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .messages {
+        padding: 14px 14px 22px;
+      }
+      .msg.user .msg-bubble {
+        max-width: 90%;
+      }
+      .input-area {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .topbar {
+        padding: 10px 12px;
+      }
+      .uncensored-toggle {
+        padding: 6px 9px;
+      }
+      .messages {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      .input-capsule {
+        gap: 5px;
+      }
+      .sheet-cards-grid {
+        gap: 6px;
+      }
+      .sheet-card-btn {
+        padding: 14px 6px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      .tools-sheet {
+        padding-top: 8px;
+      }
+      .sheet-handle {
+        margin-bottom: 8px;
+      }
+      .sheet-cards-grid {
+        margin-bottom: 8px;
       }
     }
   </style>
 </head>
 <body>
 
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <button class="btn-new-chat" onclick="createNewChat()">+ Nuevo Chat</button>
-      <button class="btn-close-sidebar" onclick="toggleSidebar()">✕</button>
+      <button type="button" class="btn-new-chat" onclick="createNewChat()">+ Nuevo chat</button>
+      <button type="button" class="btn-close-sidebar" onclick="toggleSidebar()">✕</button>
     </div>
 
     <div class="api-box">
-      <label for="apiKey">API Key</label>
+      <label for="apiKey">
+        <span>API Key</span>
+        <span id="keyStatus" style="color:#10b981;"></span>
+      </label>
       <input type="password" id="apiKey" placeholder="Pega tu clave..." onchange="saveApiKey()">
     </div>
 
     <div class="chat-history" id="chatHistory"></div>
   </aside>
 
+  <div class="chat-context-menu" id="chatContextMenu">
+    <button type="button" class="ctx-btn" onclick="renameContextChat()">✎ Renombrar</button>
+    <button type="button" class="ctx-btn danger" onclick="deleteContextChat()">🗑 Eliminar</button>
+  </div>
+
+  <div class="rename-dialog" id="renameDialog" role="dialog" aria-modal="true" aria-labelledby="renameLabel" hidden>
+    <form onsubmit="saveChatName(event)">
+      <label id="renameLabel" for="renameChatInput">Nuevo nombre del chat</label>
+      <input id="renameChatInput" type="text" required>
+      <div class="rename-dialog-actions">
+        <button type="button" onclick="closeRenameDialog()">Cancelar</button>
+        <button type="submit">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" onclick="closeToolsSheet()"></div>
+  <div class="tools-sheet" id="toolsSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-cards-grid">
+      <button type="button" class="sheet-card-btn" onclick="triggerPicker('galleryInput')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Fotos</span>
+      </button>
+      <button type="button" class="sheet-card-btn" onclick="triggerPicker('cameraInput')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span>Cámara</span>
+      </button>
+      <button type="button" class="sheet-card-btn" onclick="triggerPicker('fileInput')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Archivos</span>
+      </button>
+    </div>
+
+    <div class="sheet-list">
+      <button type="button" class="sheet-list-item" onclick="selectToolMode('image')">
+        <div class="sheet-item-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        </div>
+        <div class="sheet-item-text">
+          <span class="sheet-item-title">Crea imágenes</span>
+          <span class="sheet-item-sub">Visualiza y edita</span>
+        </div>
+      </button>
+      <button type="button" class="sheet-list-item" onclick="selectToolMode('web')">
+        <div class="sheet-item-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </div>
+        <div class="sheet-item-text">
+          <span class="sheet-item-title">Búsqueda web</span>
+          <span class="sheet-item-sub">Consulta información actualizada</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
   <main class="main">
     <header class="topbar">
       <div class="topbar-left">
-        <button class="btn-menu" onclick="toggleSidebar()">☰</button>
+        <button type="button" class="btn-menu" onclick="toggleSidebar()" aria-label="Menú">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="16" x2="15" y2="16"/></svg>
+        </button>
         <span class="app-title">Asistente</span>
       </div>
 
@@ -624,26 +1233,45 @@
 
     <div class="messages" id="messagesContainer"></div>
 
+    <button type="button" class="scroll-bottom-btn" id="scrollBottomBtn" onclick="scrollToBottom(true)" aria-label="Bajar al final">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+    </button>
+
     <div class="input-area">
+      <div class="edit-message-bar" id="editMessageBar">
+        <span>Editando el último mensaje</span>
+        <button type="button" onclick="cancelMessageEdit()">Cancelar</button>
+      </div>
+      <div class="active-mode-bar" id="activeModeBar">
+        <span class="mode-pill">
+          <span id="activeModeText">Crea imágenes</span>
+          <button type="button" onclick="clearToolMode()">✕</button>
+        </span>
+      </div>
+
       <div class="attachment-bar" id="attachmentBar">
         <img id="attThumb" src="" alt="" style="display:none;">
         <span class="attachment-name" id="attName"></span>
-        <button class="btn-remove-att" onclick="clearAttachment()">✕</button>
+        <button type="button" class="btn-remove-att" onclick="clearAttachment()">✕</button>
       </div>
 
-      <div class="input-box">
-        <input type="file" id="fileInput" style="display:none;" accept="image/*,.pdf,.html,.htm,.css,.js,.py,.txt,.json,.csv,.md" onchange="handleFileSelect(event)">
-        <button class="btn-attach" title="Subir imagen, PDF o código" onclick="document.getElementById('fileInput').click()">+</button>
-        <textarea id="promptInput" rows="1" placeholder="Escribe lo que sea..." onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
-        <button class="btn-send" id="sendBtn" onclick="handleSendOrStop()">Enviar</button>
+      <div class="input-capsule">
+        <input type="file" id="galleryInput" style="display:none;" accept="image/*" onchange="handleFileSelect(event)">
+        <input type="file" id="cameraInput" style="display:none;" accept="image/*" capture="environment" onchange="handleFileSelect(event)">
+        <input type="file" id="fileInput" style="display:none;" accept=".pdf,.html,.htm,.css,.js,.py,.txt,.json,.csv,.md" onchange="handleFileSelect(event)">
+        <button type="button" class="btn-attach" title="Herramientas" onclick="openToolsSheet()">+</button>
+        <textarea id="promptInput" rows="1" placeholder="Pregunta lo que quieras" onkeydown="handleInputKey(event)" oninput="autoResize(this); updateInputButton()"></textarea>
+        <button type="button" class="btn-send-circle" id="sendBtn" onclick="handleSendOrGenerateImage()" aria-label="Enviar">
+          <svg id="sendIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
       </div>
     </div>
   </main>
 
   <div class="preview-modal" id="previewModal">
     <div class="preview-topbar">
-      <span>Vista Previa en Vivo</span>
-      <button class="btn-close-preview" onclick="closePreview()">Cerrar ✕</button>
+      <span>Vista previa</span>
+      <button type="button" class="btn-close-preview" onclick="closePreview()">Cerrar ✕</button>
     </div>
     <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
   </div>
@@ -882,6 +1510,7 @@
   }
 
   function createNewChat(render = true) {
+    if (!confirmDiscardEdit()) return;
     const newChat = {
       id: 'chat_' + Date.now(),
       title: 'Nuevo chat',
@@ -898,7 +1527,8 @@
   }
 
   function deleteChat(id, e) {
-    e.stopPropagation();
+    if (e) e.stopPropagation();
+    if (id === currentChatId && !confirmDiscardEdit()) return;
     chats = chats.filter(c => c.id !== id);
     if (chats.length === 0) {
       createNewChat(false);
@@ -911,6 +1541,7 @@
   }
 
   function switchChat(id) {
+    if (id !== currentChatId && !confirmDiscardEdit()) return;
     currentChatId = id;
     renderHistory();
     renderMessages();
@@ -937,7 +1568,7 @@
       div.onclick = () => switchChat(chat.id);
       div.innerHTML = `
         <span class="history-title">${escapeHtml(chat.title)}</span>
-        <button class="btn-del-chat" onclick="deleteChat('${chat.id}', event)">✕</button>
+        <button type="button" class="btn-chat-dots" aria-label="Opciones del chat" onclick="openChatContextMenu('${chat.id}', event)">•••</button>
       `;
       chatHistoryEl.appendChild(div);
     });
@@ -1116,10 +1747,10 @@
         textContent: lastUserMsg.fullFileText
       };
     }
-    sendMessage();
+    sendMessage(true);
   }
 
-  async function sendMessage() {
+  async function sendMessage(isRegeneration = false) {
     if (isGenerating) return;
     const apiKey = apiKeyInput.value.trim();
     const text = promptInput.value.trim();
@@ -1132,9 +1763,14 @@
     if (!text && !pendingAttachment) return;
 
     const chat = getCurrentChat();
+    const isEditing = Boolean(editingMessage);
+    if (!applyMessageEdit(chat)) return;
+    const useWebSearch = webSearchMode;
+    if (useWebSearch) clearToolMode();
+
     const displayPrompt = text || (pendingAttachment ? `Analiza ${pendingAttachment.name}` : '');
 
-    if (chat.messages.length === 0) {
+    if (chat.messages.length === 0 && !isEditing && !isRegeneration) {
       chat.title = displayPrompt.slice(0, 32) + (displayPrompt.length > 32 ? '...' : '');
       renderHistory();
     }
@@ -1215,7 +1851,7 @@
           stream: true,
           venice_parameters: {
             include_venice_system_prompt: true,
-            enable_web_search: hasImage ? 'off' : 'auto'
+            enable_web_search: useWebSearch ? 'on' : (hasImage ? 'off' : 'auto')
           }
         })
       });
@@ -1276,6 +1912,9 @@
       abortController = null;
       sendBtn.textContent = 'Enviar';
       sendBtn.classList.remove('stop-mode');
+      if (getCurrentChat() === chat && chat.messages[chat.messages.length - 1]?.role === 'assistant') {
+        renderMessages(hitTokenLimit);
+      }
     }
   }
 
@@ -1283,6 +1922,435 @@
     return str.replace(/[&<>"']/g, m => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[m]));
+  }
+</script>
+
+<script>
+  const API_BASE = 'https://api.venice.ai/api/v1';
+  let imageModelCatalog = [];
+  let imageMode = false;
+  let webSearchMode = false;
+  let editingMessage = null;
+  let contextTargetChatId = null;
+  const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  const sheetBackdrop = document.getElementById('sheetBackdrop');
+  const toolsSheet = document.getElementById('toolsSheet');
+  const activeModeBar = document.getElementById('activeModeBar');
+  const activeModeText = document.getElementById('activeModeText');
+  const editMessageBar = document.getElementById('editMessageBar');
+  const chatContextMenu = document.getElementById('chatContextMenu');
+  const renameDialog = document.getElementById('renameDialog');
+  const renameChatInput = document.getElementById('renameChatInput');
+  const originalAppendMessageDOM = appendMessageDOM;
+
+  function syncSidebarBackdrop() {
+    sidebarBackdrop.classList.toggle('open', window.innerWidth <= 768 && sidebar.classList.contains('open'));
+  }
+  new MutationObserver(syncSidebarBackdrop).observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', syncSidebarBackdrop);
+
+  document.addEventListener('click', (e) => {
+    if (!chatContextMenu.contains(e.target) && !e.target.closest('.btn-chat-dots')) {
+      chatContextMenu.classList.remove('open');
+    }
+  });
+
+  function openChatContextMenu(chatId, e) {
+    e.stopPropagation();
+    contextTargetChatId = chatId;
+    const rect = e.currentTarget.getBoundingClientRect();
+    chatContextMenu.style.left = Math.max(0, Math.min(rect.left - 110, window.innerWidth - 170)) + 'px';
+    chatContextMenu.style.top = Math.max(0, Math.min(rect.bottom + 4, window.innerHeight - 110)) + 'px';
+    chatContextMenu.classList.add('open');
+  }
+
+  function renameContextChat() {
+    chatContextMenu.classList.remove('open');
+    const chat = chats.find(c => c.id === contextTargetChatId);
+    if (!chat) return;
+    renameChatInput.value = chat.title;
+    renameDialog.hidden = false;
+    renameChatInput.focus();
+    renameChatInput.select();
+  }
+
+  function closeRenameDialog() {
+    renameDialog.hidden = true;
+  }
+
+  function saveChatName(e) {
+    e.preventDefault();
+    const chat = chats.find(c => c.id === contextTargetChatId);
+    const name = renameChatInput.value.trim();
+    if (!chat || !name) return;
+    chat.title = name;
+    saveChats();
+    renderHistory();
+    closeRenameDialog();
+  }
+
+  function deleteContextChat() {
+    chatContextMenu.classList.remove('open');
+    if (contextTargetChatId) deleteChat(contextTargetChatId);
+  }
+
+  function cancelMessageEdit() {
+    editingMessage = null;
+    editMessageBar.classList.remove('visible');
+    promptInput.value = '';
+    promptInput.style.height = 'auto';
+    clearAttachment();
+    clearToolMode();
+    updateInputButton();
+    renderMessages();
+  }
+
+  function confirmDiscardEdit() {
+    if (!editingMessage) return true;
+    editMessageBar.querySelector('span').textContent = 'Termina o cancela la edición antes de cambiar de chat.';
+    return false;
+  }
+
+  function editLastUserMessage() {
+    if (isGenerating || editingMessage) return;
+    if (promptInput.value.trim() || pendingAttachment) {
+      alert('Envía o vacía el mensaje y el adjunto actuales antes de editar.');
+      return;
+    }
+    const chat = getCurrentChat();
+    const index = chat.messages.map(m => m.role).lastIndexOf('user');
+    if (index < 0) return;
+    const message = chat.messages[index];
+    if (message.fileName && !message.imageDataUrl && !message.fullFileText) {
+      alert('El adjunto original ya no está disponible. Envía un mensaje nuevo y vuelve a adjuntarlo.');
+      return;
+    }
+    editingMessage = { chatId: chat.id, index, message };
+    promptInput.value = message.content;
+    autoResize(promptInput);
+    if (message.imageDataUrl) {
+      pendingAttachment = { type: 'image', name: message.fileName || 'imagen.jpg', dataUrl: message.imageDataUrl };
+      attThumb.src = message.imageDataUrl;
+      attThumb.style.display = 'block';
+    } else if (message.fullFileText) {
+      pendingAttachment = { type: 'text', name: message.fileName, textContent: message.fullFileText };
+      attThumb.style.display = 'none';
+    }
+    if (pendingAttachment) {
+      attName.textContent = pendingAttachment.name;
+      attachmentBar.classList.add('visible');
+    }
+    if (chat.messages[index + 1]?.generatedImageUrl) selectToolMode('image');
+    editMessageBar.querySelector('span').textContent = 'Editando el último mensaje';
+    editMessageBar.classList.add('visible');
+    updateInputButton();
+    renderMessages();
+    promptInput.focus();
+  }
+
+  function applyMessageEdit(chat) {
+    if (!editingMessage) return true;
+    if (!chat || chat.id !== editingMessage.chatId || chat.messages[editingMessage.index] !== editingMessage.message) {
+      alert('El mensaje que estabas editando ya no está disponible.');
+      return false;
+    }
+    chat.messages.splice(editingMessage.index);
+    editingMessage = null;
+    editMessageBar.classList.remove('visible');
+    return true;
+  }
+
+  function openToolsSheet() {
+    sheetBackdrop.classList.add('open');
+    toolsSheet.classList.add('open');
+  }
+
+  function closeToolsSheet() {
+    sheetBackdrop.classList.remove('open');
+    toolsSheet.classList.remove('open');
+  }
+
+  function triggerPicker(id) {
+    closeToolsSheet();
+    document.getElementById(id).click();
+  }
+
+  function selectToolMode(mode) {
+    if (mode !== 'image' && mode !== 'web') return;
+    imageMode = mode === 'image';
+    webSearchMode = mode === 'web';
+    closeToolsSheet();
+    activeModeText.textContent = imageMode ? 'Crea imágenes' : 'Búsqueda web';
+    activeModeBar.classList.add('visible');
+    promptInput.placeholder = imageMode
+      ? 'Describe la imagen que quieres crear o editar...'
+      : 'Busca información actualizada...';
+    promptInput.focus();
+  }
+
+  function clearToolMode() {
+    imageMode = false;
+    webSearchMode = false;
+    activeModeBar.classList.remove('visible');
+    promptInput.placeholder = 'Pregunta lo que quieras';
+  }
+
+  function updateInputButton() {
+    sendBtn.classList.toggle('ready', Boolean(promptInput.value.trim() || pendingAttachment));
+  }
+
+  function handleInputKey(e) {
+    if (imageMode && e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) {
+      e.preventDefault();
+      handleSendOrGenerateImage();
+      return;
+    }
+    handleKeyDown(e);
+  }
+
+  function handleSendOrGenerateImage() {
+    if (!imageMode || isGenerating) {
+      handleSendOrStop();
+      return;
+    }
+    sendImage();
+  }
+
+  appendMessageDOM = function(msg, showRegenerate = false) {
+    const bubble = originalAppendMessageDOM(msg, !msg.generatedImageUrl && !editingMessage && showRegenerate);
+    if (msg.generatedImageUrl) {
+      bubble.textContent = '';
+      const card = document.createElement('div');
+      card.className = 'gen-image-card';
+      const img = document.createElement('img');
+      img.src = msg.generatedImageUrl;
+      img.alt = 'Imagen generada';
+      const download = document.createElement('a');
+      download.className = 'btn-download-gen-img';
+      download.textContent = '↓ Descargar';
+      download.href = msg.generatedImageUrl;
+      download.download = 'imagen.png';
+      card.append(img, download);
+      bubble.appendChild(card);
+    }
+    if (!isGenerating && !msg.generatedImageUrl) {
+      const chat = getCurrentChat();
+      const lastUser = chat && [...chat.messages].reverse().find(m => m.role === 'user');
+      const canEdit = msg.role === 'user' && msg === lastUser && !editingMessage;
+      const canCopy = msg.role === 'assistant' && Boolean(msg.content);
+      if (canEdit || canCopy) {
+        const container = bubble.parentElement;
+        let actions = container.querySelector('.msg-actions');
+        if (!actions) {
+          actions = document.createElement('div');
+          actions.className = 'msg-actions';
+          container.appendChild(actions);
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn-msg-action';
+        if (canEdit) {
+          button.textContent = '✎ Editar';
+          button.onclick = editLastUserMessage;
+        } else {
+          button.textContent = 'Copiar';
+          button.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(msg.content);
+              button.textContent = 'Copiado';
+              setTimeout(() => { button.textContent = 'Copiar'; }, 1800);
+            } catch (error) {
+              alert('No se pudo copiar la respuesta: ' + error.message);
+            }
+          };
+        }
+        actions.insertBefore(button, actions.firstChild);
+      }
+    }
+    return bubble;
+  };
+
+  function pickBestImageModel() {
+    if (imageModelCatalog.length > 0) {
+      if (uncensoredMode) {
+        const nsfwModel =
+          imageModelCatalog.find(m => m.model_spec?.capabilities?.supportsNsfw) ||
+          imageModelCatalog.find(m => m.id.toLowerCase().includes('lustify')) ||
+          imageModelCatalog.find(m => m.id.toLowerCase().includes('pony')) ||
+          imageModelCatalog.find(m => !m.id.toLowerCase().includes('flux'));
+        if (nsfwModel) return nsfwModel.id;
+      }
+      const standardImg =
+        imageModelCatalog.find(m => m.id.toLowerCase().includes('flux-dev')) ||
+        imageModelCatalog.find(m => m.id.toLowerCase().includes('flux')) ||
+        imageModelCatalog[0];
+      if (standardImg) return standardImg.id;
+    }
+    return uncensoredMode ? 'lustify-sdxl' : 'flux-dev';
+  }
+
+
+  async function translateImagePromptToEnglish(apiKey, rawPrompt) {
+    try {
+      const helperModel = pickBestModel('translate', false);
+      const res = await fetch(`${API_BASE}/chat/completions`, {
+        method: 'POST',
+        signal: abortController.signal,
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: helperModel,
+          messages: [
+            {
+              role: 'system',
+              content: 'Translate the user image description into a vivid, detailed English image generation prompt. Return ONLY the English prompt without quotes, explanations, or moral disclaimers.'
+            },
+            { role: 'user', content: rawPrompt }
+          ],
+          max_tokens: 220,
+          temperature: 0.3,
+          stream: false,
+          venice_parameters: { include_venice_system_prompt: false }
+        })
+      });
+      if (!res.ok) return rawPrompt;
+      const data = await res.json();
+      const translated = data?.choices?.[0]?.message?.content?.trim();
+      return translated || rawPrompt;
+    } catch (_) {
+      return rawPrompt;
+    }
+  }
+
+  async function generateOrEditImage(apiKey, promptText, referenceImageDataUrl) {
+    const englishPrompt = await translateImagePromptToEnglish(apiKey, promptText);
+    const chosenImgModel = pickBestImageModel();
+
+    if (referenceImageDataUrl) {
+      const base64Clean = referenceImageDataUrl.split(',')[1];
+      const res = await fetch(`${API_BASE}/image/edit`, {
+        method: 'POST',
+        signal: abortController.signal,
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          prompt: englishPrompt,
+          image: base64Clean
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message || `Error HTTP ${res.status}`);
+      }
+      const b64 = json.images?.[0] || json.data?.[0]?.b64_json;
+      if (b64) {
+        if (b64.length < 10000) {
+          throw new Error(`El filtro visual bloqueó la edición (${chosenImgModel}).`);
+        }
+        return `data:image/png;base64,${b64}`;
+      }
+      if (json.data?.[0]?.url) return json.data[0].url;
+      throw new Error('No se recibió imagen editada.');
+    } else {
+      const res = await fetch(`${API_BASE}/image/generate`, {
+        method: 'POST',
+        signal: abortController.signal,
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: chosenImgModel,
+          prompt: englishPrompt,
+          width: 1024,
+          height: 1024,
+          safe_mode: !uncensoredMode,
+          hide_watermark: true
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message || `Error HTTP ${res.status}`);
+      }
+      const b64 = json.images?.[0] || json.data?.[0]?.b64_json;
+      if (b64) {
+        if (b64.length < 10000) {
+          throw new Error(`El filtro de seguridad bloqueó esta imagen en negro (modelo: ${chosenImgModel}).`);
+        }
+        return `data:image/png;base64,${b64}`;
+      }
+      if (json.data?.[0]?.url) return json.data[0].url;
+      throw new Error('No se recibió imagen generada.');
+    }
+  }
+
+
+
+  async function sendImage() {
+    const apiKey = apiKeyInput.value.trim();
+    const text = promptInput.value.trim();
+    if (!apiKey) {
+      alert('Pega tu API Key en el menú lateral primero.');
+      toggleSidebar();
+      return;
+    }
+    if (!text && !pendingAttachment) return;
+    if (pendingAttachment && pendingAttachment.type !== 'image') {
+      alert('Para editar una imagen, adjunta un archivo de imagen.');
+      return;
+    }
+
+    const chat = getCurrentChat();
+    const isEditing = Boolean(editingMessage);
+    if (!applyMessageEdit(chat)) return;
+    const attachment = pendingAttachment;
+    const displayPrompt = text || `Analiza ${attachment.name}`;
+    if (chat.messages.length === 0 && !isEditing) {
+      chat.title = displayPrompt.slice(0, 32) + (displayPrompt.length > 32 ? '...' : '');
+      renderHistory();
+    }
+    chat.messages.push({
+      role: 'user',
+      content: displayPrompt,
+      fileName: attachment ? attachment.name : null,
+      imageDataUrl: attachment ? attachment.dataUrl : null
+    });
+    clearAttachment();
+    clearToolMode();
+    promptInput.value = '';
+    promptInput.style.height = 'auto';
+    renderMessages(false);
+    isGenerating = true;
+    abortController = new AbortController();
+    sendBtn.classList.add('stop-mode');
+    const bubble = appendMessageDOM({ role: 'assistant', content: 'Generando imagen...' }, false);
+
+    try {
+      const response = await fetch(`${API_BASE}/models?type=image`, {
+        signal: abortController.signal,
+        headers: { 'Authorization': `Bearer ${apiKey}` }
+      });
+      if (!response.ok) throw new Error(`Error HTTP ${response.status} al cargar modelos de imagen`);
+      const catalog = await response.json();
+      if (!Array.isArray(catalog.data)) throw new Error('El catálogo de modelos de imagen no es válido.');
+      imageModelCatalog = catalog.data;
+      const url = await generateOrEditImage(apiKey, displayPrompt, attachment ? attachment.dataUrl : null);
+      chat.messages.push({ role: 'assistant', content: '[Imagen generada]', generatedImageUrl: url });
+      saveChats();
+      isGenerating = false;
+      renderMessages(false);
+    } catch (error) {
+      bubble.textContent = error.name === 'AbortError' ? 'Detenido.' : `Error: ${error.message}`;
+    } finally {
+      isGenerating = false;
+      abortController = null;
+      sendBtn.classList.remove('stop-mode');
+      updateInputButton();
+    }
   }
 </script>
 </body>
