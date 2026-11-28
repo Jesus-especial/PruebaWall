@@ -726,6 +726,7 @@
 
   let modelCatalog = [];
   let catalogPromise = null;
+  let workingBaseUrl = 'https://api.venice.ai/api';
   let uncensoredMode = false;
   let chats = JSON.parse(localStorage.getItem('venice_clean_chats') || '[]');
   let currentChatId = null;
@@ -765,9 +766,20 @@
     try {
       keyStatus.textContent = 'Conectando...';
       keyStatus.style.color = '#a78bfa';
-      const res = await fetch('https://api.venice.ai/api/v1/models?type=text', {
+
+      let res = await fetch('https://api.venice.ai/api/models?type=text', {
         headers: { 'Authorization': `Bearer ${apiKey}` }
       });
+
+      if (res.ok) {
+        workingBaseUrl = 'https://api.venice.ai/api';
+      } else {
+        res = await fetch('https://api.venice.ai/api/v1/models?type=text', {
+          headers: { 'Authorization': `Bearer ${apiKey}` }
+        });
+        if (res.ok) workingBaseUrl = 'https://api.venice.ai/api/v1';
+      }
+
       const json = await res.json();
       if (res.ok && Array.isArray(json.data)) {
         modelCatalog = json.data;
@@ -935,7 +947,6 @@
         if (unc) return unc.id;
       }
 
-      // Modo estándar: excluir explícitamente modelos uncensored/experimentales
       const standardModels = modelCatalog.filter(m => !isUncensoredModel(m));
 
       if (isCodeTask && standardModels.length > 0) {
@@ -1288,34 +1299,14 @@
     sendMessage();
   }
 
-  // Petición con respaldo automático si el modelo rechaza streaming o parámetros
   async function requestVeniceWithFallback(apiKey, modelId, apiMessages, useWebSearch, onStreamChunk) {
-    const primaryPayload = {
-      model: modelId,
-      messages: apiMessages,
-      max_tokens: 8192,
-      temperature: 0.5,
-      stream: true,
-      venice_parameters: {
-        include_venice_system_prompt: true,
-        enable_web_search: useWebSearch ? 'auto' : 'off'
-      }
-    };
+    const urlsToTry = workingBaseUrl.endsWith('/v1')
+      ? ['[https://api.venice.ai/api/v1/chat/completions](https://api.venice.ai/api/v1/chat/completions)', '[https://api.venice.ai/api/chat/completions](https://api.venice.ai/api/chat/completions)']
+      : ['[https://api.venice.ai/api/chat/completions](https://api.venice.ai/api/chat/completions)', '[https://api.venice.ai/api/v1/chat/completions](https://api.venice.ai/api/v1/chat/completions)'];
 
-    let response = await fetch('[https://api.venice.ai/api/v1/chat/completions](https://api.venice.ai/api/v1/chat/completions)', {
-      method: 'POST',
-      signal: abortController.signal,
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(primaryPayload)
-    });
-
-    // Si devuelve 405 o 400 (modelo no soporta stream o web_search), reintentar limpio sin stream
-    if (response.status === 405 || response.status === 400) {
-      const fallbackModel = uncensoredMode ? 'venice-uncensored' : 'llama-3.3-70b';
-      const retryRes = await fetch('[https://api.venice.ai/api/v1/chat/completions](https://api.venice.ai/api/v1/chat/completions)', {
+    let response = null;
+    for (const endpoint of urlsToTry) {
+      response = await fetch(endpoint, {
         method: 'POST',
         signal: abortController.signal,
         headers: {
@@ -1323,24 +1314,22 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: response.status === 405 ? fallbackModel : modelId,
+          model: modelId,
           messages: apiMessages,
-          max_tokens: 4096,
+          max_tokens: 8192,
           temperature: 0.5,
-          stream: false
+          stream: true,
+          venice_parameters: {
+            include_venice_system_prompt: true,
+            enable_web_search: useWebSearch ? 'auto' : 'off'
+          }
         })
       });
 
-      if (!retryRes.ok) {
-        const errData = await retryRes.json().catch(() => ({}));
-        throw new Error(errData?.error?.message || `Error HTTP ${retryRes.status}`);
+      if (response.status !== 405 && response.status !== 404) {
+        workingBaseUrl = endpoint.replace('/chat/completions', '');
+        break;
       }
-
-      const json = await retryRes.json();
-      const fullText = json.choices?.[0]?.message?.content || '';
-      const hitLimit = json.choices?.[0]?.finish_reason === 'length';
-      onStreamChunk(fullText);
-      return { fullReply: fullText, hitTokenLimit: hitLimit };
     }
 
     if (!response.ok) {
